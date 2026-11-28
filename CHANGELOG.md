@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Recap with video (EYF-531): `recapVideo` / `features.recapVideo` play each slide's moment of the film from the main
+  stream on its photo, muted, fading in over the still once it plays, never past the viewer's position. Closing puts
+  the film back where the viewer was. While it plays, the player reports nothing: no watch progress, analytics, royalty
+  seconds, signals or time updates, and no ad break starts. Stills stay for season recaps, slides without their own
+  `#t`, streams with ads and reduced motion. Off by default.
+
 ## 0.12.1
 
 - Recap language (EYF-534): the app's `preferredSubtitleLanguage` and `preferredAudioLanguage` now come before the

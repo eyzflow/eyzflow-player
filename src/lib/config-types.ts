@@ -34,6 +34,11 @@ export type PlayerFeatures = {
   seekButtons?: boolean;
   /** The Recap button (the story so far as slides), on streams that have a recap. Missing (older configs): on. */
   recap?: boolean;
+  /**
+   * The recap plays each slide's moment of the film (from the main stream, muted) on its photo instead of the still,
+   * fading in once it plays. Film recaps only, not with ads or reduced motion. Missing (older configs): off.
+   */
+  recapVideo?: boolean;
 };
 
 export type PlayerCastConfig = {
@@ -105,6 +110,7 @@ export const DEFAULT_FEATURES: PlayerFeatures = {
   thumbnails: true,
   seekButtons: true,
   recap: true,
+  recapVideo: false,
 };
 
 export const DEFAULT_CONFIG: PlayerConfig = {

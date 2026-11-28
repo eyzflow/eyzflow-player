@@ -62,6 +62,7 @@ export function Watch() {
 | `recap` | `boolean \| string` | The Recap button: the story so far as slides. `true` (default): the stream's own recap, if it has one; a string: the URL of a recap VTT; `false`: off. See [Recap](#recap). |
 | `onRecapOpen` | `(recap: { language, title, slides }) => void` | The viewer opened the recap (the film pauses). `slides`: how many show. |
 | `lastWatchedAt` | `string \| number \| Date` | When the viewer last watched this film. Resuming 3 or more days later, the Recap button shows prominently. |
+| `recapVideo` | `boolean` | The recap plays each slide's moment of the film on its photo instead of the still (see Recap). Overrides the config's `features.recapVideo`; default off. |
 | `seasonRecap` | `string` | The URL of a recap VTT of the episodes before, offered at the start of this episode. |
 | `openRecapOnStart` | `boolean` | Open the film's recap as soon as it stands at its start position, e.g. after a Recap button on your film page. See [A Recap button on your film page](#a-recap-button-on-your-film-page). |
 | `onRecapClose` | `() => void` | The viewer closed the recap; the film plays on. |
@@ -203,6 +204,13 @@ shows a Recap button over the video, shaped like the Skip intro button.
 - **Showing it:** it pauses the film and plays the slides over it on their own clock. ← / → step, Space pauses, Esc,
   the close button and "Continue watching" go back to the film, which plays on. The slides don't move with
   `prefers-reduced-motion`.
+- **Video:** `recapVideo` (or the config's `features.recapVideo`, off by default) plays each slide's moment of the film
+  on its photo instead of the still: from the main stream, muted, starting at the slide's `#t`, for as long as the slide
+  shows and never past the viewer's position. The still shows first and the video fades in once a frame of it plays,
+  so a slow seek never shows a spinner. Closing puts the film back where the viewer was, with its sound. While the
+  recap plays, nothing counts as watching: no watch progress, analytics, royalty seconds, signals or `onTimeUpdate`.
+  Stills stay for a season recap (its moments are other episodes'), a slide without its own `#t`, a stream with ads,
+  and `prefers-reduced-motion`.
 - **Language:** `preferredSubtitleLanguage`, then `preferredAudioLanguage` (pass the language the viewer picked in your
   app), then the browser's languages, else the first one listed. The recap's buttons and texts follow the recap's own
   language.

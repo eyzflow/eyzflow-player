@@ -33,6 +33,7 @@ describe("parseRecapVtt", () => {
       end: 7,
       image: "images/001.jpg",
       at: 60,
+      ownMoment: true,
       priority: null,
       title: "Der See",
       body: "Alex und Margot verbringen einen Sommerabend am See, wie jedes Jahr seit ihrer Kindheit.",
@@ -43,7 +44,7 @@ describe("parseRecapVtt", () => {
 
   it("gives a slide without #t the previous slide's moment", () => {
     const doc = parseRecapVtt(fixture);
-    expect(doc.slides[2]).toMatchObject({ image: "images/003.jpg", at: 120 });
+    expect(doc.slides[2]).toMatchObject({ image: "images/003.jpg", at: 120, ownMoment: false });
     expect(doc.slides[3].at).toBe(300);
   });
 
@@ -56,7 +57,7 @@ describe("parseRecapVtt", () => {
     const text = "\uFEFFWEBVTT\r\n\r\nNOTE language: fr\r\n\r\n00:01.000 --> 00:06.500 line:90%\r\nimg/1.png#t=12.5\r\nTitre\r\nTexte\r\n";
     const doc = parseRecapVtt(text);
     expect(doc.language).toBe("fr");
-    expect(doc.slides).toEqual([{ start: 1, end: 6.5, image: "img/1.png", at: 12.5, priority: null, title: "Titre", body: "Texte" }]);
+    expect(doc.slides).toEqual([{ start: 1, end: 6.5, image: "img/1.png", at: 12.5, ownMoment: true, priority: null, title: "Titre", body: "Texte" }]);
   });
 
   it("skips cues without an image line or with bad times, and reads nothing that isn't WebVTT", () => {
@@ -73,8 +74,8 @@ describe("the backend's sample package", () => {
     expect(en.language).toBe("en");
     expect(en.title).toBe("Sample");
     expect(en.slides).toEqual([
-      { start: 0, end: 5, image: "images/001.png", at: 754, priority: null, title: "The call", body: "An email changes everything." },
-      { start: 5, end: 10, image: "images/002.png", at: 1312, priority: null, title: "On the run", body: "The police are after him." },
+      { start: 0, end: 5, image: "images/001.png", at: 754, ownMoment: true, priority: null, title: "The call", body: "An email changes everything." },
+      { start: 5, end: 10, image: "images/002.png", at: 1312, ownMoment: true, priority: null, title: "On the run", body: "The police are after him." },
     ]);
     const de = parseRecapVtt(backendDe);
     expect(de.language).toBe("de");
