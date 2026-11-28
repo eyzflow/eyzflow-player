@@ -19,7 +19,8 @@ const FALLBACK_SECONDS = 7;
  * recap's own clock (each cue's length); ← / → step, Space pauses, Esc closes. Every part has an `eyz-recap…` class.
  */
 export function RecapSlideshow({ recap, slides, onClose }: Props) {
-  const labels = recapLabels();
+  // Its buttons in the recap's own language, so a German recap never says "Next".
+  const labels = recapLabels(recap.language ?? undefined);
   const count = slides.length;
   // `done`: finished, the last slide stays with "Continue watching". `run` changes on every step, so a slide shown
   // again starts its clock (and progress) over.

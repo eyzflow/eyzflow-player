@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.1
+
+- Recap language (EYF-534): the app's `preferredSubtitleLanguage` and `preferredAudioLanguage` now come before the
+  browser's languages, so an app set to German shows the German recap in an English browser. Before, the browser's
+  language won whenever the stream had a recap in it. Applies to the player and to `findRecapOffer`. The recap's
+  buttons and texts (Back, Next, Close recap, the Recap button) now follow the recap's language, or the app's, instead
+  of the browser's.
+
 ## 0.12.0
 
 - Recap from the app's film page (EYF-534): new `findRecapOffer({ streamId, position, completed, lastWatchedAt, … })`

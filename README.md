@@ -203,8 +203,9 @@ shows a Recap button over the video, shaped like the Skip intro button.
 - **Showing it:** it pauses the film and plays the slides over it on their own clock. ← / → step, Space pauses, Esc,
   the close button and "Continue watching" go back to the film, which plays on. The slides don't move with
   `prefers-reduced-motion`.
-- **Language:** the browser's language when the stream has a recap in it, then `preferredSubtitleLanguage` and
-  `preferredAudioLanguage`, else the first one listed.
+- **Language:** `preferredSubtitleLanguage`, then `preferredAudioLanguage` (pass the language the viewer picked in your
+  app), then the browser's languages, else the first one listed. The recap's buttons and texts follow the recap's own
+  language.
 - **None:** a stream without a recap (a 404, or anything that can't be read) shows no button and logs nothing.
   `recap={false}` or the config's `features.recap: false` turn it off; `recap="https://…/recap.de.vtt"` reads that file.
 - **Format:** WebVTT whose cue times are the slideshow's clock. Line 1 of a cue is the image path relative to the VTT,

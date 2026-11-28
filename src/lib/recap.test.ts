@@ -12,6 +12,7 @@ import {
   recapAvailableFrom,
   recapIndexUrl,
   recapLabels,
+  recapLanguages,
   condenseRecapSlides,
   resolveRecap,
   slidesUpTo,
@@ -136,6 +137,25 @@ describe("helpers", () => {
     expect(recapLabels("de").recap).toBe("Rückblick");
     expect(recapLabels("nl-BE").continueWatching).toBe("Verder kijken");
     expect(recapLabels("xx").recap).toBe("Recap");
+  });
+
+  it("tries the app's languages before the browser's", () => {
+    vi.stubGlobal("navigator", { languages: ["en-US", "en"], language: "en-US" });
+    try {
+      const wanted = recapLanguages("de", undefined);
+      expect(wanted).toEqual(["de", "en-US", "en"]);
+      const index: RecapIndex = {
+        version: 1,
+        recaps: [
+          { language: "en", title: "Luz", url: "en.vtt" },
+          { language: "de", title: "Luz", url: "de.vtt" },
+        ],
+      } as RecapIndex;
+      expect(pickRecapEntry(index, wanted)?.language).toBe("de");
+      expect(pickRecapEntry(index, recapLanguages(undefined, undefined))?.language).toBe("en");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

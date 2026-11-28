@@ -335,8 +335,11 @@ export function recapLabels(language?: string): Labels {
   return LABELS[lang] ?? LABELS.en;
 }
 
-/** The languages to look for, best first: the browser's (the viewer's UI), then the app's preferred ones. */
+/**
+ * The languages to look for, best first: the app's preferred ones (the language the viewer picked in the app), then
+ * the browser's. An app set to German shows the German recap in an English browser.
+ */
 export function recapLanguages(...preferred: (string | null | undefined)[]): string[] {
   const ui = typeof navigator !== "undefined" ? (navigator.languages?.length ? navigator.languages : [navigator.language]) : [];
-  return [...ui, ...preferred].filter((l): l is string => !!l);
+  return [...preferred, ...ui].filter((l): l is string => !!l);
 }
