@@ -104,6 +104,72 @@
   outline-offset: 2px;
 }
 
+/* ── The Recap button: shaped like the skip button, with the recap icon, at the same place (the two never show
+   together). When resuming after a long break or at the start of an episode with a season recap it is prominent:
+   larger, in the accent colour, with a soft pulse. ── */
+.eyz-recap-offer {
+  position: absolute;
+  right: 16px;
+  bottom: 72px;
+  z-index: 16;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--eyz-text) 55%, transparent);
+  border-radius: calc(var(--eyz-border-radius, 10px) * 0.6);
+  background: var(--eyz-bar);
+  color: var(--eyz-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--eyz-transition), border-color var(--eyz-transition), transform var(--eyz-transition);
+  animation: eyz-recap-offer-in 0.3s ease-out both;
+}
+
+.eyz-recap-offer:hover {
+  background: var(--eyz-accent);
+  border-color: var(--eyz-accent);
+}
+
+.eyz-recap-offer:focus-visible {
+  outline: 2px solid var(--eyz-accent-hover);
+  outline-offset: 2px;
+}
+
+.eyz-recap-offer--prominent {
+  padding: 11px 20px 11px 16px;
+  font-size: 16px;
+  border-color: var(--eyz-accent);
+  background: var(--eyz-accent);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--eyz-accent) 55%, transparent);
+  animation: eyz-recap-offer-in 0.3s ease-out both, eyz-recap-offer-pulse 2s ease-out 0.4s 3;
+}
+
+.eyz-recap-offer--prominent:hover {
+  background: var(--eyz-accent-hover);
+  border-color: var(--eyz-accent-hover);
+}
+
+@keyframes eyz-recap-offer-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes eyz-recap-offer-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--eyz-accent) 55%, transparent); }
+  70% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--eyz-accent) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--eyz-accent) 0%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eyz-recap-offer,
+  .eyz-recap-offer--prominent {
+    animation: none;
+  }
+}
+
 .eyz-skip-signal ~ .eyz-ad-countdown {
   bottom: 120px;
 }
@@ -1156,10 +1222,17 @@
   flex-direction: column;
   gap: 14px;
   padding: 16px 24px 18px;
-  background: color-mix(in srgb, var(--eyz-bg) 94%, transparent);
+  overflow: hidden;
+  background: var(--eyz-bg);
   color: var(--eyz-text);
   outline: none;
   animation: eyz-recap-in 0.25s ease-out both;
+}
+
+/* The bars, header and buttons sit on the picture. */
+.eyz-recap > :not(.eyz-recap__stage) {
+  position: relative;
+  z-index: 2;
 }
 
 @keyframes eyz-recap-in {
@@ -1233,73 +1306,193 @@
   color: color-mix(in srgb, var(--eyz-text) 75%, transparent);
 }
 
+/* The stage: a glow of the current picture, the photo stack, and the text over it. */
 .eyz-recap__stage {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 28px;
-  animation: eyz-recap-slide 0.3s ease-out both;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
 }
 
-@keyframes eyz-recap-slide {
-  from { opacity: 0; transform: translateX(12px); }
-  to { opacity: 1; transform: none; }
+/* The picture itself, blurred and dimmed, tints the whole slideshow; the new glow fades in over the one before. */
+.eyz-recap__glow {
+  position: absolute;
+  inset: -10%;
+  width: 120%;
+  height: 120%;
+  object-fit: cover;
+  filter: blur(48px) brightness(0.5) saturate(1.25);
+  pointer-events: none;
 }
 
-.eyz-recap__figure {
-  margin: 0;
-  min-width: 0;
-  height: 100%;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.eyz-recap__glow--new {
+  animation: eyz-recap-glow 1.5s ease both;
+}
+
+@keyframes eyz-recap-glow {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* A soft vignette over the glow, darker at the bottom left where the text sits. */
+.eyz-recap__stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 65% 40%, transparent 30%, color-mix(in srgb, var(--eyz-bg) 70%, transparent) 95%),
+    linear-gradient(to top, color-mix(in srgb, var(--eyz-bg) 75%, transparent) 0%, transparent 45%);
+}
+
+.eyz-recap__stack {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+/* A photo of the stack: where it sits in the stack moves smoothly when the next one lands. */
+.eyz-recap__card {
+  --eyz-recap-card-ease: cubic-bezier(0.2, 0.75, 0.25, 1);
+  position: absolute;
+  left: 23%;
+  top: 14%;
+  width: 64%;
+  aspect-ratio: 16 / 9;
+  transform-origin: center;
+  transition: transform 0.8s var(--eyz-recap-card-ease), opacity 0.8s ease, filter 0.8s ease;
+  will-change: transform;
+}
+
+.eyz-recap__card--front { z-index: 4; }
+
+.eyz-recap__card--behind {
+  z-index: 3;
+  transform: translate(calc(var(--dir, 1) * -5%), 3%) rotate(calc(var(--dir, 1) * -5deg));
+  filter: brightness(0.85);
+}
+
+.eyz-recap__card--further {
+  z-index: 2;
+  transform: translate(calc(var(--dir, 1) * 5%), -3%) rotate(calc(var(--dir, 1) * 5deg));
+  filter: brightness(0.65);
+  opacity: 0.7;
+}
+
+.eyz-recap__card--gone {
+  z-index: 1;
+  transform: translate(calc(var(--dir, 1) * 5%), -3%) rotate(calc(var(--dir, 1) * 5deg));
+  filter: brightness(0.5);
+  opacity: 0;
+}
+
+/* It lands from the side the slideshow travels, tilted and a little large, and settles slightly turned. */
+.eyz-recap__card-land {
+  position: absolute;
+  inset: 0;
+  animation: eyz-recap-land 0.85s cubic-bezier(0.18, 0.8, 0.22, 1) both;
+  animation-play-state: var(--eyz-recap-play, running);
+}
+
+.eyz-recap__stage--prev .eyz-recap__card--front .eyz-recap__card-land {
+  animation-name: eyz-recap-land-back;
+}
+
+@keyframes eyz-recap-land {
+  0% { transform: translate(105%, -16%) rotate(11deg) scale(1.12); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(1%, -1%) rotate(2deg); opacity: 1; }
+}
+
+@keyframes eyz-recap-land-back {
+  0% { transform: translate(-105%, -16%) rotate(-11deg) scale(1.12); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(-1%, -1%) rotate(-2deg); opacity: 1; }
+}
+
+/* Then it floats gently for as long as its slide lasts. */
+.eyz-recap__card-float {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: calc(var(--eyz-border-radius, 10px) * 0.5);
+  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.6);
+  animation: eyz-recap-float calc(var(--card-seconds, 7s) + 1s) ease-in-out 0.85s both;
+  animation-play-state: var(--eyz-recap-play, running);
+}
+
+/* A light shade across the photo, darker at the bottom left. */
+.eyz-recap__card-float::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(35deg, rgba(0, 0, 0, 0.5), transparent 70%);
+}
+
+@keyframes eyz-recap-float {
+  from { transform: none; }
+  to { transform: translate(-2.6%, 2.5%) rotate(-2.5deg); }
 }
 
 .eyz-recap__image {
   display: block;
-  max-width: min(100%, 960px);
-  max-height: 100%;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  border-radius: calc(var(--eyz-border-radius, 10px) * 0.8);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-  background: rgba(255, 255, 255, 0.04);
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-.eyz-recap__text {
+/* The text sits over the stack, bottom left, and slides in fresh with every slide. */
+.eyz-recap__copy {
+  position: absolute;
+  z-index: 5;
+  left: 7%;
+  bottom: max(18%, 84px);
+  width: 76%;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  max-height: 100%;
-  overflow-y: auto;
+  gap: 1.2cqw;
+  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.85);
+  animation: eyz-recap-copy 0.7s ease-out both;
 }
 
-.eyz-recap__count {
-  font-size: 12px;
-  color: color-mix(in srgb, var(--eyz-text) 60%, transparent);
+.eyz-recap__stage--prev .eyz-recap__copy {
+  animation-name: eyz-recap-copy-back;
+}
+
+@keyframes eyz-recap-copy {
+  from { opacity: 0; transform: translateX(35px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes eyz-recap-copy-back {
+  from { opacity: 0; transform: translateX(-35px); }
+  to { opacity: 1; transform: none; }
 }
 
 .eyz-recap__slide-title {
   margin: 0;
-  font-size: clamp(20px, 3.2cqw, 34px);
-  font-weight: 600;
-  line-height: 1.2;
+  font-size: clamp(22px, 5.7cqw, 72px);
+  font-weight: 700;
+  line-height: 1.03;
+  letter-spacing: -0.045em;
   overflow-wrap: anywhere;
 }
 
 .eyz-recap__body {
   margin: 0;
-  max-width: 60ch;
-  font-size: clamp(14px, 1.7cqw, 18px);
-  line-height: 1.5;
+  max-width: 80%;
+  font-size: clamp(14px, 2.55cqw, 30px);
+  line-height: 1.4;
   white-space: pre-line;
-  color: color-mix(in srgb, var(--eyz-text) 88%, transparent);
+  color: color-mix(in srgb, var(--eyz-text) 92%, transparent);
   overflow-wrap: anywhere;
+}
+
+/* The space between header and buttons, so the buttons stay at the bottom. */
+.eyz-recap__header {
+  margin-bottom: auto;
 }
 
 .eyz-recap__nav {
@@ -1372,21 +1565,26 @@
     padding: 12px 14px 12px;
   }
 
-  .eyz-recap__stage {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    gap: 12px;
+  .eyz-recap__card {
+    left: 6%;
+    top: 70px;
+    width: 88%;
   }
 
-  .eyz-recap__text {
-    max-height: 12em;
+  .eyz-recap__copy {
+    left: 16px;
+    right: 16px;
+    width: auto;
+    bottom: 68px;
+    gap: 6px;
   }
 
   .eyz-recap__slide-title {
-    font-size: 18px;
+    font-size: 24px;
   }
 
   .eyz-recap__body {
+    max-width: none;
     font-size: 14px;
   }
 
@@ -1400,9 +1598,23 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .eyz-recap,
-  .eyz-recap__stage {
+  .eyz-recap {
     animation: none;
+  }
+
+  /* No flying, floating or sliding: the photos change in place, the text fades in. */
+  .eyz-recap__card {
+    transition: none;
+  }
+
+  .eyz-recap__card-land,
+  .eyz-recap__card-float,
+  .eyz-recap__glow--new {
+    animation: none;
+  }
+
+  .eyz-recap__copy {
+    animation: eyz-recap-in 0.2s ease-out both;
   }
 
   /* No moving bar: the current slide's segment shows half full, the earlier ones full. */

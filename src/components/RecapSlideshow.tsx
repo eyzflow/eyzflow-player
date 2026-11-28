@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { recapLabels, type Recap } from "../lib/recap";
+import { slideStep } from "../lib/recap-slide-step";
 import { Icon } from "./controls/icons";
 
 type Props = {
@@ -13,14 +14,6 @@ type Props = {
 /** Seconds a slide shows when its cue has no usable length. */
 const FALLBACK_SECONDS = 7;
 
-type SlideState = { index: number; done: boolean; run: number };
-type SlideAction = { type: "go"; to: number; count: number } | { type: "finish" };
-
-function step(state: SlideState, action: SlideAction): SlideState {
-  if (action.type === "finish") return { ...state, done: true };
-  return { index: Math.max(0, Math.min(action.count - 1, action.to)), done: false, run: state.run + 1 };
-}
-
 /**
  * The recap: one slide at a time over the video, the image beside its title and text. It moves on by itself on the
  * recap's own clock (each cue's length); ← / → step, Space pauses, Esc closes. Every part has an `eyz-recap…` class.
@@ -30,7 +23,7 @@ export function RecapSlideshow({ recap, slides, onClose }: Props) {
   const count = slides.length;
   // `done`: finished, the last slide stays with "Continue watching". `run` changes on every step, so a slide shown
   // again starts its clock (and progress) over.
-  const [{ index, done, run }, dispatch] = useReducer(step, { index: 0, done: false, run: 0 });
+  const [{ index, done, run, dir, trail }, dispatch] = useReducer(slideStep, { index: 0, done: false, run: 0, dir: 1, trail: [] });
   const [paused, setPaused] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const slide = slides[index];
@@ -136,12 +129,31 @@ export function RecapSlideshow({ recap, slides, onClose }: Props) {
         </button>
       </header>
 
-      <div className="eyz-recap__stage" key={`${index}-${run}`} aria-live="polite" aria-atomic="true">
-        <figure className="eyz-recap__figure">
-          <img className="eyz-recap__image" src={slide.imageUrl} alt="" draggable={false} />
-        </figure>
-        <div className="eyz-recap__text">
-          <span className="eyz-recap__count">{labels.slideOf(index + 1, slides.length)}</span>
+      <div
+        className={`eyz-recap__stage eyz-recap__stage--${dir > 0 ? "next" : "prev"}`}
+        style={{ "--eyz-recap-play": paused ? "paused" : "running", "--dir": dir } as React.CSSProperties}
+      >
+        {/* The picture itself, blurred, as a glow behind everything; the new one fades in over the one before. */}
+        {trail[0] && slides[trail[0].index] && (
+          <img key={`glow-${trail[0].run}`} className="eyz-recap__glow" src={slides[trail[0].index].imageUrl} alt="" aria-hidden="true" />
+        )}
+        <img key={`glow-${run}`} className="eyz-recap__glow eyz-recap__glow--new" src={slide.imageUrl} alt="" aria-hidden="true" />
+
+        {/* Keyed by step: a photo keeps its element as it moves back in the stack, so it moves there smoothly. */}
+        <div className="eyz-recap__stack">
+          {[...trail].reverse().map((shown) =>
+            slides[shown.index] ? (
+              <PhotoCard
+                key={`card-${shown.run}`}
+                slide={slides[shown.index]}
+                place={trail.indexOf(shown) === 0 ? "behind" : trail.indexOf(shown) === 1 ? "further" : "gone"}
+              />
+            ) : null,
+          )}
+          <PhotoCard key={`card-${run}`} slide={slide} place="front" />
+        </div>
+
+        <div key={`copy-${run}`} className="eyz-recap__copy" aria-live="polite" aria-atomic="true">
           {slide.title && <h2 className="eyz-recap__slide-title">{slide.title}</h2>}
           {slide.body && <p className="eyz-recap__body">{slide.body}</p>}
         </div>
@@ -191,12 +203,26 @@ export function RecapSlideshow({ recap, slides, onClose }: Props) {
   );
 }
 
-/** The control bar's Recap button. */
-export function RecapButton({ onClick }: { onClick: () => void }) {
-  const labels = recapLabels();
+type CardProps = {
+  slide: Recap["slides"][number];
+  /** Where it is in the stack: on top, just behind it, further back, or fading out. */
+  place: "front" | "behind" | "further" | "gone";
+};
+
+/**
+ * One photo of the stack. It lands from the side the slideshow travels, tilted, then floats gently for as long as its
+ * slide lasts. When the next one lands on it, it moves back in the stack (tilted the other way, darker), then further
+ * back, then fades out. The landing and the float are on inner elements, so moving back never interrupts them.
+ */
+function PhotoCard({ slide, place }: CardProps) {
+  const seconds = slide.end > slide.start ? slide.end - slide.start : FALLBACK_SECONDS;
   return (
-    <button type="button" className="eyz-btn eyz-btn--recap" onClick={onClick} aria-label={labels.openRecap} data-tooltip={labels.openRecap}>
-      <Icon name="recap" />
-    </button>
+    <div className={`eyz-recap__card eyz-recap__card--${place}`} aria-hidden="true" style={{ "--card-seconds": `${seconds}s` } as React.CSSProperties}>
+      <div className="eyz-recap__card-land">
+        <div className="eyz-recap__card-float">
+          <img className="eyz-recap__image" src={slide.imageUrl} alt="" draggable={false} />
+        </div>
+      </div>
+    </div>
   );
 }

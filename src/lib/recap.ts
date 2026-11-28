@@ -264,61 +264,68 @@ export async function loadRecap({ cdnOrigin, streamId, url, languages, signal }:
 
 type Labels = {
   recap: string;
-  /** The control bar button's tooltip. */
+  /** The Recap button's tooltip. */
   openRecap: string;
+  /** The Recap button when resuming after a long break. */
+  catchUp: string;
+  /** The Recap button for the season recap (the episodes before). */
+  previously: string;
   previous: string;
   next: string;
   pause: string;
   play: string;
   close: string;
   continueWatching: string;
-  slideOf: (n: number, total: number) => string;
 };
 
 const LABELS: Record<string, Labels> = {
   en: {
     recap: "Recap",
     openRecap: "Recap: the story so far",
-    previous: "Previous slide",
-    next: "Next slide",
-    pause: "Pause slideshow",
-    play: "Play slideshow",
+    catchUp: "Catch up on the story",
+    previously: "Previously",
+    previous: "Back",
+    next: "Next",
+    pause: "Pause",
+    play: "Play",
     close: "Close recap",
     continueWatching: "Continue watching",
-    slideOf: (n, total) => `Slide ${n} of ${total}`,
   },
   de: {
     recap: "Rückblick",
     openRecap: "Rückblick: was bisher geschah",
-    previous: "Vorherige Folie",
-    next: "Nächste Folie",
-    pause: "Diashow anhalten",
-    play: "Diashow abspielen",
+    catchUp: "Was bisher geschah",
+    previously: "Bisher",
+    previous: "Zurück",
+    next: "Weiter",
+    pause: "Anhalten",
+    play: "Abspielen",
     close: "Rückblick schließen",
     continueWatching: "Weiterschauen",
-    slideOf: (n, total) => `Folie ${n} von ${total}`,
   },
   fr: {
     recap: "Résumé",
     openRecap: "Résumé : l’histoire jusqu’ici",
-    previous: "Diapositive précédente",
-    next: "Diapositive suivante",
-    pause: "Mettre le diaporama en pause",
-    play: "Lire le diaporama",
+    catchUp: "L’histoire jusqu’ici",
+    previously: "Précédemment",
+    previous: "Retour",
+    next: "Suivant",
+    pause: "Pause",
+    play: "Lecture",
     close: "Fermer le résumé",
     continueWatching: "Reprendre la lecture",
-    slideOf: (n, total) => `Diapositive ${n} sur ${total}`,
   },
   nl: {
     recap: "Samenvatting",
     openRecap: "Samenvatting: het verhaal tot nu toe",
-    previous: "Vorige dia",
-    next: "Volgende dia",
-    pause: "Diavoorstelling pauzeren",
-    play: "Diavoorstelling afspelen",
+    catchUp: "Het verhaal tot nu toe",
+    previously: "Eerder",
+    previous: "Terug",
+    next: "Volgende",
+    pause: "Pauzeren",
+    play: "Afspelen",
     close: "Samenvatting sluiten",
     continueWatching: "Verder kijken",
-    slideOf: (n, total) => `Dia ${n} van ${total}`,
   },
 };
 
