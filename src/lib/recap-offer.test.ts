@@ -6,28 +6,23 @@ const base: RecapOfferInput = {
   hasRecap: true,
   slidesSoFar: 6,
   hasSeasonRecap: false,
-  paused: false,
-  controlsVisible: true,
   finished: false,
   blocked: false,
+  skipShowing: false,
+  resumed: false,
   resumedAfterBreak: false,
   playedSinceStart: 300,
 };
 
 describe("recapOffer", () => {
-  it("offers the film's recap 5 minutes in, while the controls show or playback is paused", () => {
-    expect(recapOffer(base)).toEqual({ recap: "film", prominent: false });
-    expect(recapOffer({ ...base, controlsVisible: false, paused: true })).toEqual({ recap: "film", prominent: false });
+  it("offers the film's recap in the control bar 5 minutes in, with no button over the video", () => {
+    expect(recapOffer(base)).toEqual({ recap: "film", button: false, prominent: false });
   });
 
   it("not before the film starts, nor in the first 5 minutes", () => {
     expect(recapOffer({ ...base, position: 0, playedSinceStart: null })).toBeNull();
     expect(recapOffer({ ...base, position: 4 * 60 + 59 })).toBeNull();
     expect(recapOffer({ ...base, position: 5 * 60 })).not.toBeNull();
-  });
-
-  it("not during normal playback with the controls hidden", () => {
-    expect(recapOffer({ ...base, controlsVisible: false })).toBeNull();
   });
 
   it("not without meaningful content: no recap, or fewer than 2 slides so far", () => {
@@ -37,24 +32,32 @@ describe("recapOffer", () => {
 
   it("not once the film is finished, nor while something else owns the screen", () => {
     expect(recapOffer({ ...base, finished: true })).toBeNull();
-    expect(recapOffer({ ...base, blocked: true, paused: true })).toBeNull();
+    expect(recapOffer({ ...base, blocked: true })).toBeNull();
   });
 
-  it("prominently when resuming after a long break, for the first 20 seconds, even with the controls hidden", () => {
-    const resume = { ...base, resumedAfterBreak: true, controlsVisible: false };
-    expect(recapOffer({ ...resume, playedSinceStart: null })).toEqual({ recap: "film", prominent: true });
-    expect(recapOffer({ ...resume, playedSinceStart: 12 })).toEqual({ recap: "film", prominent: true });
-    expect(recapOffer({ ...resume, playedSinceStart: 25 })).toBeNull();
-    expect(recapOffer({ ...resume, playedSinceStart: 25, paused: true })).toEqual({ recap: "film", prominent: false });
+  it("with the button over the video for the first 20 seconds after a resume, then in the control bar only", () => {
+    const resume = { ...base, resumed: true };
+    expect(recapOffer({ ...resume, playedSinceStart: null })).toEqual({ recap: "film", button: true, prominent: false });
+    expect(recapOffer({ ...resume, playedSinceStart: 12 })).toEqual({ recap: "film", button: true, prominent: false });
+    expect(recapOffer({ ...resume, playedSinceStart: 25 })).toEqual({ recap: "film", button: false, prominent: false });
   });
 
-  it("the season recap at the start of an episode, prominently at first", () => {
-    const episode = { ...base, position: 0, hasRecap: false, slidesSoFar: 0, hasSeasonRecap: true, controlsVisible: false };
-    expect(recapOffer({ ...episode, playedSinceStart: null })).toEqual({ recap: "season", prominent: true });
-    expect(recapOffer({ ...episode, position: 10, playedSinceStart: 10 })).toEqual({ recap: "season", prominent: true });
-    expect(recapOffer({ ...episode, position: 60, playedSinceStart: 60 })).toBeNull();
-    expect(recapOffer({ ...episode, position: 60, playedSinceStart: 60, controlsVisible: true })).toEqual({ recap: "season", prominent: false });
-    expect(recapOffer({ ...episode, position: 6 * 60, playedSinceStart: 360, paused: true })).toBeNull();
+  it("prominently when the resume comes after a long break", () => {
+    const resume = { ...base, resumed: true, resumedAfterBreak: true };
+    expect(recapOffer({ ...resume, playedSinceStart: 5 })).toEqual({ recap: "film", button: true, prominent: true });
+    expect(recapOffer({ ...resume, playedSinceStart: 25 })).toEqual({ recap: "film", button: false, prominent: false });
+  });
+
+  it("no button over the video while a skip button shows there; the control bar keeps the icon", () => {
+    expect(recapOffer({ ...base, resumed: true, skipShowing: true })).toEqual({ recap: "film", button: false, prominent: false });
+  });
+
+  it("the season recap at the start of an episode, with the button at first, then in the control bar for 5 minutes", () => {
+    const episode = { ...base, position: 0, hasRecap: false, slidesSoFar: 0, hasSeasonRecap: true };
+    expect(recapOffer({ ...episode, playedSinceStart: null })).toEqual({ recap: "season", button: true, prominent: true });
+    expect(recapOffer({ ...episode, position: 10, playedSinceStart: 10 })).toEqual({ recap: "season", button: true, prominent: true });
+    expect(recapOffer({ ...episode, position: 60, playedSinceStart: 60 })).toEqual({ recap: "season", button: false, prominent: false });
+    expect(recapOffer({ ...episode, position: 6 * 60, playedSinceStart: 360 })).toBeNull();
   });
 });
 

@@ -728,7 +728,7 @@ export function EYZFlowPlayer({
     // Focus goes back to the Recap button (or the player) for the keyboard.
     requestAnimationFrame(() => {
       const container = containerRef.current;
-      const button = container?.querySelector<HTMLButtonElement>(".eyz-recap-offer");
+      const button = container?.querySelector<HTMLButtonElement>(".eyz-recap-offer, .eyz-btn--recap");
       (button ?? container)?.focus({ preventScroll: true });
     });
   }, [play, endRecapVideo]);
@@ -762,10 +762,10 @@ export function EYZFlowPlayer({
     hasRecap: !!recap,
     slidesSoFar: recap ? slidesUpTo(recap.slides, currentTime).length : 0,
     hasSeasonRecap: !!season,
-    paused: !playing,
-    controlsVisible: !hiding,
     finished: ended || nearEnd || !!endPhase,
-    blocked: !resolved.controls || state !== "ready" || adPlaying || casting || overlayShown || !!recapShownSlides || skipShown,
+    blocked: !resolved.controls || state !== "ready" || adPlaying || casting || overlayShown || !!recapShownSlides,
+    skipShowing: skipShown,
+    resumed: playingStreamId === streamId && (startTime ?? 0) > 0,
     resumedAfterBreak: playingStreamId === streamId && (startTime ?? 0) > 0 && isLongBreak(lastWatchedAt, loadedAt),
     playedSinceStart: playbackStart?.streamId === playingStreamId ? Math.max(0, currentTime - playbackStart.position) : null,
   });
@@ -898,7 +898,7 @@ export function EYZFlowPlayer({
         )
       )}
       <PlayerOverlay state={shaka.state} errorMsg={shaka.errorMsg} />
-      {offer && (
+      {offer?.button && (
         <button
           type="button"
           className={`eyz-recap-offer${offer.prominent ? " eyz-recap-offer--prominent" : ""}`}
@@ -949,6 +949,7 @@ export function EYZFlowPlayer({
           onToggleCaptions={toggleCaptions}
           onMenuOpenChange={setMenuOpen}
           getThumbnail={hasThumbnails ? getThumbnail : undefined}
+          recap={offer ? { label: offer.recap === "season" ? offerLabels.previously : offerLabels.openRecap, onOpen: () => openRecap(offer.recap) } : undefined}
         />
       )}
     </div>

@@ -184,20 +184,23 @@ Pass the films and the player does the rest: at the closing credits "Up next" sh
 
 A recap catches the viewer up on the film so far: a slideshow of stills, each with a title and a few lines, made in
 the dashboard (Stream → AI Recaps). The player finds it by itself at `{streamId}/recaps/index.json` on the stream CDN and
-shows a Recap button over the video, shaped like the Skip intro button.
+offers it with a Recap icon in the control bar, beside the other icon buttons. Right after a resume, or at the start
+of an episode, a Recap button also shows over the video for a short while, shaped like the Skip intro button.
 
-- **When:** the button shows only when a recap helps, and never spoils:
+- **When:** a recap is offered only when it helps, and never spoils:
 
-  | Moment | Recap button |
-  | --- | --- |
-  | Film not started, or less than 5 minutes in | No |
-  | 5 minutes in, with at least 2 slides up to there | Yes, while paused or while the controls show |
-  | Playing with the controls hidden | No |
-  | Resuming 3 or more days after `lastWatchedAt` | Yes, prominently for the first 20 seconds ("Catch up on the story") |
-  | Start of an episode with a `seasonRecap` | Yes, in its first 5 minutes ("Previously"), prominently at first |
-  | Film finished (the end, the end screen) | No |
-  | No recap for the stream, during an ad, while casting, with a skip button showing | No |
+  | Moment | Control bar icon | Button over the video |
+  | --- | --- | --- |
+  | Film not started, or less than 5 minutes in | No | No |
+  | 5 minutes in, with at least 2 slides up to there | Yes | No |
+  | Resuming there (`startTime`), first 20 seconds | Yes | Yes ("Recap") |
+  | Resuming 3 or more days after `lastWatchedAt`, first 20 seconds | Yes | Yes, prominently ("Catch up on the story") |
+  | Start of an episode with a `seasonRecap` (first 5 minutes) | Yes ("Previously") | First 20 seconds, prominently |
+  | Film finished (the end, the end screen) | No | No |
+  | No recap for the stream, during an ad, while casting | No | No |
+  | A skip button showing | Yes | No |
 
+  The icon shows and hides with the control bar.
   It shows only the slides about what the viewer has already seen.
 - **Length:** at most 12 slides. With more up to the viewer's position, every slide from the last 15 minutes stays and
   the rest are the earlier slides that matter most (`&p=`, below), in film order.

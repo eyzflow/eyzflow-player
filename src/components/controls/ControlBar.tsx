@@ -11,8 +11,11 @@ import { CastButton } from "./CastButton";
 import { AirPlayButton } from "./AirPlayButton";
 import { PipButton } from "./PipButton";
 import { FullscreenButton } from "./FullscreenButton";
+import { Icon } from "./icons";
 
 type Props = {
+  /** The Recap icon beside the other buttons, while a recap is offered (see recap-offer.ts); absent otherwise. */
+  recap?: { label: string; onOpen: () => void };
   playing: boolean;
   currentTime: number;
   duration: number;
@@ -58,6 +61,7 @@ export function ControlBar({
   onSelectTrack, onSelectTextTrack, onCaptionsOff, onSelectAudio, onToggleCaptions,
   onMenuOpenChange,
   getThumbnail,
+  recap,
 }: Props) {
   return (
     <div className="eyz-controls">
@@ -69,6 +73,11 @@ export function ControlBar({
           <TimeDisplay currentTime={currentTime} duration={duration} />
         </div>
         <div className="eyz-controls-right">
+          {recap && (
+            <button type="button" className="eyz-btn eyz-btn--recap" onClick={recap.onOpen} aria-label={recap.label} data-tooltip={recap.label}>
+              <Icon name="recap" />
+            </button>
+          )}
           {features.captions && textTracks.length > 0 && (
             <CaptionsButton visible={captionsVisible} onToggle={onToggleCaptions} />
           )}
