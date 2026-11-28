@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { recapLabels, type Recap } from "../lib/recap";
 import { slideStep } from "../lib/recap-slide-step";
 import { Icon } from "./controls/icons";
+import type { RecapVideoControl } from "./use-recap-video";
 
 type Props = {
   recap: Recap;
@@ -9,6 +10,8 @@ type Props = {
   slides: Recap["slides"];
   /** Back to the film; the player resumes playback. */
   onClose: () => void;
+  /** The film's own moments on the front photo instead of its still (`recapVideo`); without it, stills only. */
+  video?: RecapVideoControl;
 };
 
 /** Seconds a slide shows when its cue has no usable length. */
@@ -18,7 +21,7 @@ const FALLBACK_SECONDS = 7;
  * The recap: one slide at a time over the video, the image beside its title and text. It moves on by itself on the
  * recap's own clock (each cue's length); ← / → step, Space pauses, Esc closes. Every part has an `eyz-recap…` class.
  */
-export function RecapSlideshow({ recap, slides, onClose }: Props) {
+export function RecapSlideshow({ recap, slides, onClose, video }: Props) {
   // Its buttons in the recap's own language, so a German recap never says "Next".
   const labels = recapLabels(recap.language ?? undefined);
   const count = slides.length;
@@ -27,6 +30,7 @@ export function RecapSlideshow({ recap, slides, onClose }: Props) {
   const [{ index, done, run, dir, trail }, dispatch] = useReducer(slideStep, { index: 0, done: false, run: 0, dir: 1, trail: [] });
   const [paused, setPaused] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const frontRef = useRef<HTMLDivElement | null>(null);
   const slide = slides[index];
   const last = index === count - 1;
   const seconds = slide && slide.end > slide.start ? slide.end - slide.start : FALLBACK_SECONDS;
@@ -51,6 +55,23 @@ export function RecapSlideshow({ recap, slides, onClose }: Props) {
     };
   }, [index, run, paused, done, last, count]);
 
+  // Each slide's moment of the film plays on its photo, from the moment the photo lands; a step stops it. Its functions
+  // are stable; the control itself changes with the sound, which must not start the moment over.
+  const showMoment = video?.show;
+  const pauseMoment = video?.setPaused;
+  useEffect(() => {
+    const card = frontRef.current;
+    if (!showMoment || !card || !slide) return;
+    const following = slides[index + 1];
+    const next = following ? { slide: following, seconds: following.end > following.start ? following.end - following.start : FALLBACK_SECONDS } : undefined;
+    return showMoment(card, slide, seconds, dir, next);
+    // Per step only: a pause or a resize doesn't start the moment over.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showMoment, run]);
+  useEffect(() => {
+    pauseMoment?.(paused || done);
+  }, [pauseMoment, paused, done]);
+
   // The next image loads while this slide shows.
   useEffect(() => {
     const next = slides[index + 1];
@@ -69,6 +90,10 @@ export function RecapSlideshow({ recap, slides, onClose }: Props) {
       switch (e.key) {
         case "Escape":
           onClose();
+          break;
+        case "m":
+          if (!video) return;
+          video.setSound(!video.sound);
           break;
         case "ArrowLeft":
           dispatch({ type: "go", to: index - 1, count });
@@ -92,14 +117,14 @@ export function RecapSlideshow({ recap, slides, onClose }: Props) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [index, last, done, count, onClose]);
+  }, [index, last, done, count, onClose, video]);
 
   if (!slide) return null;
 
   return (
     <div
       ref={rootRef}
-      className="eyz-recap"
+      className={`eyz-recap${video ? " eyz-recap--video" : ""}`}
       role="dialog"
       aria-label={recap.title ? `${labels.recap}: ${recap.title}` : labels.recap}
       tabIndex={-1}
@@ -125,6 +150,18 @@ export function RecapSlideshow({ recap, slides, onClose }: Props) {
           <span className="eyz-recap__eyebrow">{labels.recap}</span>
           {recap.title && <span className="eyz-recap__title">{recap.title}</span>}
         </div>
+        {video && (
+          <button
+            type="button"
+            className="eyz-recap__icon-btn eyz-recap__sound"
+            onClick={() => video.setSound(!video.sound)}
+            aria-pressed={video.sound}
+            aria-label={video.sound ? labels.soundOff : labels.soundOn}
+            title={video.sound ? labels.soundOff : labels.soundOn}
+          >
+            <Icon name={video.sound ? "volumeUp" : "volumeOff"} size={20} />
+          </button>
+        )}
         <button type="button" className="eyz-recap__icon-btn eyz-recap__close" onClick={onClose} aria-label={labels.close} title={labels.close}>
           <Icon name="close" size={22} />
         </button>
@@ -151,7 +188,7 @@ export function RecapSlideshow({ recap, slides, onClose }: Props) {
               />
             ) : null,
           )}
-          <PhotoCard key={`card-${run}`} slide={slide} place="front" />
+          <PhotoCard key={`card-${run}`} slide={slide} place="front" cardRef={frontRef} />
         </div>
 
         <div key={`copy-${run}`} className="eyz-recap__copy" aria-live="polite" aria-atomic="true">
@@ -208,6 +245,8 @@ type CardProps = {
   slide: Recap["slides"][number];
   /** Where it is in the stack: on top, just behind it, further back, or fading out. */
   place: "front" | "behind" | "further" | "gone";
+  /** The front photo's element, where the slide's moment of the film plays. */
+  cardRef?: React.Ref<HTMLDivElement>;
 };
 
 /**
@@ -215,10 +254,10 @@ type CardProps = {
  * slide lasts. When the next one lands on it, it moves back in the stack (tilted the other way, darker), then further
  * back, then fades out. The landing and the float are on inner elements, so moving back never interrupts them.
  */
-function PhotoCard({ slide, place }: CardProps) {
+function PhotoCard({ slide, place, cardRef }: CardProps) {
   const seconds = slide.end > slide.start ? slide.end - slide.start : FALLBACK_SECONDS;
   return (
-    <div className={`eyz-recap__card eyz-recap__card--${place}`} aria-hidden="true" style={{ "--card-seconds": `${seconds}s` } as React.CSSProperties}>
+    <div ref={cardRef} className={`eyz-recap__card eyz-recap__card--${place}`} aria-hidden="true" style={{ "--card-seconds": `${seconds}s` } as React.CSSProperties}>
       <div className="eyz-recap__card-land">
         <div className="eyz-recap__card-float">
           <img className="eyz-recap__image" src={slide.imageUrl} alt="" draggable={false} />

@@ -62,6 +62,8 @@ export function Watch() {
 | `recap` | `boolean \| string` | The Recap button: the story so far as slides. `true` (default): the stream's own recap, if it has one; a string: the URL of a recap VTT; `false`: off. See [Recap](#recap). |
 | `onRecapOpen` | `(recap: { language, title, slides }) => void` | The viewer opened the recap (the film pauses). `slides`: how many show. |
 | `lastWatchedAt` | `string \| number \| Date` | When the viewer last watched this film. Resuming 3 or more days later, the Recap button shows prominently. |
+| `recapVideo` | `boolean` | The recap plays each slide's moment of the film on its photo instead of the still (see Recap). Overrides the config's `features.recapVideo`; default off. |
+| `recapSound` | `boolean` | With `recapVideo`, whether the film's sound plays quietly under the moments when the viewer never chose (the recap's speaker button toggles it, remembered per device). Overrides `features.recapSound`; default off. |
 | `seasonRecap` | `string` | The URL of a recap VTT of the episodes before, offered at the start of this episode. |
 | `openRecapOnStart` | `boolean` | Open the film's recap as soon as it stands at its start position, e.g. after a Recap button on your film page. See [A Recap button on your film page](#a-recap-button-on-your-film-page). |
 | `onRecapClose` | `() => void` | The viewer closed the recap; the film plays on. |
@@ -183,26 +185,42 @@ Pass the films and the player does the rest: at the closing credits "Up next" sh
 
 A recap catches the viewer up on the film so far: a slideshow of stills, each with a title and a few lines, made in
 the dashboard (Stream → AI Recaps). The player finds it by itself at `{streamId}/recaps/index.json` on the stream CDN and
-shows a Recap button over the video, shaped like the Skip intro button.
+offers it with a Recap icon in the control bar, beside the other icon buttons. Right after a resume, or at the start
+of an episode, a Recap button also shows over the video for a short while, shaped like the Skip intro button.
 
-- **When:** the button shows only when a recap helps, and never spoils:
+- **When:** a recap is offered only when it helps, and never spoils:
 
-  | Moment | Recap button |
-  | --- | --- |
-  | Film not started, or less than 5 minutes in | No |
-  | 5 minutes in, with at least 2 slides up to there | Yes, while paused or while the controls show |
-  | Playing with the controls hidden | No |
-  | Resuming 3 or more days after `lastWatchedAt` | Yes, prominently for the first 20 seconds ("Catch up on the story") |
-  | Start of an episode with a `seasonRecap` | Yes, in its first 5 minutes ("Previously"), prominently at first |
-  | Film finished (the end, the end screen) | No |
-  | No recap for the stream, during an ad, while casting, with a skip button showing | No |
+  | Moment | Control bar icon | Button over the video |
+  | --- | --- | --- |
+  | Film not started, or less than 5 minutes in | No | No |
+  | 5 minutes in, with at least 2 slides up to there | Yes | No |
+  | Resuming there (`startTime`), first 20 seconds | Yes | Yes ("Recap") |
+  | Resuming 3 or more days after `lastWatchedAt`, first 20 seconds | Yes | Yes, prominently ("Catch up on the story") |
+  | Start of an episode with a `seasonRecap` (first 5 minutes) | Yes ("Previously") | First 20 seconds, prominently |
+  | Film finished (the end, the end screen) | No | No |
+  | No recap for the stream, during an ad, while casting | No | No |
+  | A skip button showing | Yes | No |
 
+  The icon shows and hides with the control bar.
   It shows only the slides about what the viewer has already seen.
 - **Length:** at most 12 slides. With more up to the viewer's position, every slide from the last 15 minutes stays and
   the rest are the earlier slides that matter most (`&p=`, below), in film order.
 - **Showing it:** it pauses the film and plays the slides over it on their own clock. ← / → step, Space pauses, Esc,
   the close button and "Continue watching" go back to the film, which plays on. The slides don't move with
   `prefers-reduced-motion`.
+- **Video:** `recapVideo` (or the config's `features.recapVideo`, off by default) plays each slide's moment of the film
+  on its photo instead of the still: from the main stream, muted, starting at the slide's `#t`, for as long as the slide
+  shows and never past the viewer's position. The still shows first and the video fades in once a frame of it plays,
+  so a slow seek never shows a spinner. Quality is capped at 720p while the recap plays, and the first seconds of the
+  next slide's moment are fetched ahead into the browser cache, so its seek is served from there (this needs the stream
+  CDN to send a long `Cache-Control` on segments).
+  - **Sound:** muted unless `recapSound` (or the config's `features.recapSound`) says otherwise. When on, the film plays
+    at 30% volume under the text, fading in when a moment appears and out before it ends. A speaker button in the
+    recap's header (and M) toggles it, and the viewer's own choice is remembered on the device and wins over the
+    default. Closing gives the film back its own volume. Closing puts the film back where the viewer was, with its sound. While the
+  recap plays, nothing counts as watching: no watch progress, analytics, royalty seconds, signals or `onTimeUpdate`.
+  Stills stay for a season recap (its moments are other episodes'), a slide without its own `#t`, a stream with ads,
+  and `prefers-reduced-motion`.
 - **Language:** `preferredSubtitleLanguage`, then `preferredAudioLanguage` (pass the language the viewer picked in your
   app), then the browser's languages, else the first one listed. The recap's buttons and texts follow the recap's own
   language.

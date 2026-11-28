@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- Recap with video (EYF-531): `recapVideo` / `features.recapVideo` play each slide's moment of the film from the main
+  stream on its photo, muted, fading in over the still once it plays, never past the viewer's position. Closing puts
+  the film back where the viewer was. While it plays, the player reports nothing: no watch progress, analytics, royalty
+  seconds, signals or time updates, and no ad break starts. Stills stay for season recaps, slides without their own
+  `#t`, streams with ads and reduced motion. Off by default.
+  While the recap plays, quality is capped at 720p, and the next slide's moment (its first 4 seconds, video and audio)
+  is preloaded into the HTTP cache so its seek doesn't wait on the network.
+  Its sound: muted by default; `recapSound` / `features.recapSound` start it at 30% volume, fading in and out per
+  slide. A speaker button in the recap (and M) toggles it, remembered on the device over the default.
+- The Recap button over the video now shows only for the first 20 seconds after a resume (prominently after a long
+  break) or at the start of an episode with a season recap. Otherwise a recap is offered by a Recap icon in the control
+  bar, beside the other icon buttons; the button no longer shows whenever the film is paused.
+
 ## 0.12.1
 
 - Recap language (EYF-534): the app's `preferredSubtitleLanguage` and `preferredAudioLanguage` now come before the

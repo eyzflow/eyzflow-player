@@ -23,7 +23,9 @@
     "autoHideControls": true,
     "thumbnails": true,
     "seekButtons": true,
-    "recap": true
+    "recap": true,
+    "recapVideo": false,
+    "recapSound": false
   },
   "cast": {
     "receiverAppId": "",

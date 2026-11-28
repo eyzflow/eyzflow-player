@@ -35,6 +35,8 @@ export type RecapSlide = {
    * so it shows together with the slide before it.
    */
   at: number;
+  /** Whether `at` is the slide's own (`#t` in the file), not the previous slide's: only then can its moment be played. */
+  ownMoment: boolean;
   /** How much the slide matters, 1–3 (3 = a turning point); null when the file gives none (older files). */
   priority: number | null;
   title: string;
@@ -136,6 +138,7 @@ export function parseRecapVtt(text: string): RecapDocument {
       end,
       image,
       at: at ?? lastAt,
+      ownMoment: at !== null,
       priority,
       title: payload[1] ?? "",
       body: payload.slice(2).filter(Boolean).join("\n"),
@@ -276,6 +279,9 @@ type Labels = {
   play: string;
   close: string;
   continueWatching: string;
+  /** The recap's speaker button (recap with video): turns the film's sound on, or off again. */
+  soundOn: string;
+  soundOff: string;
 };
 
 const LABELS: Record<string, Labels> = {
@@ -290,6 +296,8 @@ const LABELS: Record<string, Labels> = {
     play: "Play",
     close: "Close recap",
     continueWatching: "Continue watching",
+    soundOn: "Turn sound on",
+    soundOff: "Turn sound off",
   },
   de: {
     recap: "Rückblick",
@@ -302,6 +310,8 @@ const LABELS: Record<string, Labels> = {
     play: "Abspielen",
     close: "Rückblick schließen",
     continueWatching: "Weiterschauen",
+    soundOn: "Ton einschalten",
+    soundOff: "Ton ausschalten",
   },
   fr: {
     recap: "Résumé",
@@ -314,6 +324,8 @@ const LABELS: Record<string, Labels> = {
     play: "Lecture",
     close: "Fermer le résumé",
     continueWatching: "Reprendre la lecture",
+    soundOn: "Activer le son",
+    soundOff: "Couper le son",
   },
   nl: {
     recap: "Samenvatting",
@@ -326,6 +338,8 @@ const LABELS: Record<string, Labels> = {
     play: "Afspelen",
     close: "Samenvatting sluiten",
     continueWatching: "Verder kijken",
+    soundOn: "Geluid aanzetten",
+    soundOff: "Geluid uitzetten",
   },
 };
 

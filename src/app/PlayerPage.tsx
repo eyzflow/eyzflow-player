@@ -32,6 +32,12 @@ export function PlayerPage() {
   // `lastWatchedAt=2026-11-20` tries a resume after a long break; `seasonRecap=<url>` a season recap at the start.
   const lastWatchedAt = params.get("lastWatchedAt") ?? undefined;
   const seasonRecap = params.get("seasonRecap") ?? undefined;
+// `recapVideo=1` plays the slides' moments of the film on their photos, `recapVideo=0` keeps stills (else the config).
+const recapVideoParam = params.get("recapVideo");
+const recapVideo = recapVideoParam === null ? undefined : recapVideoParam === "1";
+// `recapSound=1` starts recap video with the film's sound, `recapSound=0` without (else the config; the viewer's own choice wins).
+const recapSoundParam = params.get("recapSound");
+const recapSound = recapSoundParam === null ? undefined : recapSoundParam === "1";
   // `openRecap=1` opens the recap on start, as after an app's Recap button (`findRecapOffer`).
   const openRecapOnStart = params.get("openRecap") === "1";
   const config: Partial<PlayerConfig> | undefined =
@@ -81,6 +87,8 @@ export function PlayerPage() {
         recap={recap}
         lastWatchedAt={lastWatchedAt}
         seasonRecap={seasonRecap}
+        recapVideo={recapVideo}
+        recapSound={recapSound}
         openRecapOnStart={openRecapOnStart}
         onRecapOpen={(r) => console.info("[demo] recap opened", JSON.stringify(r))}
         onRecapClose={() => console.info("[demo] recap closed")}

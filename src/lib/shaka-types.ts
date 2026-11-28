@@ -65,6 +65,8 @@ export type ShakaPlayerApi = {
   getThumbnails?: (trackId: number | null, time: number) => Promise<ShakaThumbnail | null>;
   /** Null in builds without the ads module. */
   getAdManager?: () => ShakaAdManager | null;
+  /** The parsed manifest, with its variants and their segment indexes; null before a load. */
+  getManifest?: () => { variants: import("./recap-preload").VariantLike[] } | null;
 };
 
 /** A seek bar preview (shaka.extern.Thumbnail): one tile of `uris[0]`, at positionX/positionY, width × height. */

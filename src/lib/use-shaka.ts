@@ -12,6 +12,7 @@ import {
   type PlaybackLimitCode,
   type PlaybackLimitError,
 } from "./playback-session";
+import { recapSegmentRequests, type SegmentRequest } from "./recap-preload";
 import { SHAKA_AD_EVENTS, type ShakaAd, type ShakaAdManager, type ShakaError, type ShakaPlayerApi, type ShakaThumbnail, type ShakaTrack, type ShakaTextTrack } from "./shaka-types";
 import { audioPreference, bitrateRestrictions, matchesLanguage } from "./playback-preferences";
 import { audioOptionsFrom, shakaAudioTrackFor, type AudioOption, forcedTextTrackFor } from "./media-tracks";
@@ -92,6 +93,17 @@ export type UseShakaOptions = {
 };
 
 export type UseShakaReturn = {
+  /**
+   * Holds the content's reporting while the player uses the video for something that is not watching (the recap
+   * playing moments of the film): no time updates, pauses, seeks or signals reach the app or the watch progress, the
+   * time counts nowhere in analytics and royalties, and no ad break starts. Releasing it takes the video's state as it
+   * is then.
+   */
+  hold: (on: boolean) => void;
+  /** Keeps adaptive quality at or below this picture height; null lifts it. */
+  capHeight: (maxHeight: number | null) => void;
+  /** The segment requests that will play the first seconds from `time` with the recap's quality cap (recap-preload.ts). */
+  segmentsAt: (time: number) => Promise<SegmentRequest[]>;
   videoRef: React.RefObject<HTMLVideoElement | null>;
   /** The element IMA draws ads and their UI in: placed over the video, below the player's own overlays. */
   adContainerRef: React.RefObject<HTMLDivElement | null>;
@@ -171,6 +183,9 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
   // Where the last seek is heading until the video gets there: `currentTime` can lag behind while a seek runs, so a
   // second quick ← or → would otherwise start from the old position again.
   const pendingSeekRef = useRef<number | null>(null);
+  const heldRef = useRef(false);
+  // Set by the load effect, which owns the analytics and the signal state the hold pauses and picks up again.
+  const holdHandlerRef = useRef<((on: boolean) => void) | null>(null);
   const [adCountdown, setAdCountdown] = useState<number | null>(null);
   // Read while playing, so switching it doesn't reload the stream.
   const adCountdownOnRef = useRef(adCountdownOn);
@@ -523,6 +538,7 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
     };
     const onSeeking = () => {
       seeking = true;
+      if (heldRef.current) return;
       if (!cancelled) setEnded(false);
       updateCountdown();
     };
@@ -531,6 +547,7 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
       // A newer seek aborts the one before it, so `seeked` only comes once the last of a run of quick seeks arrived.
       pendingSeekRef.current = null;
       lastTime = video.currentTime;
+      if (heldRef.current) return;
       updateSignal();
       if (!cancelled && !adPlayingRef.current) onSeekedRef.current?.(video.currentTime);
     };
@@ -569,6 +586,11 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
 
     const onTimeUpdate = () => {
       if (cancelled) return;
+      if (heldRef.current) {
+        // Not played through: no ad marker between here and the next tick counts as passed.
+        lastTime = video.currentTime;
+        return;
+      }
       setCurrentTime(video.currentTime);
       if (video.buffered.length > 0) {
         setBuffered(video.buffered.end(video.buffered.length - 1));
@@ -585,28 +607,47 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
       if (!cancelled && Number.isFinite(video.duration)) setDuration(video.duration);
     };
     const onPlay = () => {
-      if (cancelled) return;
+      if (cancelled || heldRef.current) return;
       setPlaying(true);
       setEnded(false);
       updateCountdown();
     };
     const onPause = () => {
-      if (cancelled) return;
+      if (cancelled || heldRef.current) return;
       setPlaying(false);
       updateCountdown();
       // The content pauses under an ad, and at its end: neither is the viewer pausing.
       if (!adPlayingRef.current && !video.ended) onPauseRef.current?.(video.currentTime);
     };
     const onEnded = () => {
-      if (cancelled) return;
+      if (cancelled || heldRef.current) return;
       setEnded(true);
       if (!adPlayingRef.current) onEndedRef.current?.();
     };
     const onVolumeChange = () => {
-      if (cancelled) return;
+      if (cancelled || heldRef.current) return;
       setVolumeState(video.volume);
       setMutedState(video.muted);
     };
+
+    holdHandlerRef.current = (on) => {
+      if (cancelled) return;
+      if (on) {
+        collector?.beginAd();
+        setAdCountdown(null);
+        return;
+      }
+      collector?.endAd();
+      lastTime = video.currentTime;
+      setCurrentTime(video.currentTime);
+      setPlaying(!video.paused);
+      setEnded(video.ended);
+      setVolumeState(video.volume);
+      setMutedState(video.muted);
+      updateSignal();
+      updateCountdown();
+    };
+    if (heldRef.current) holdHandlerRef.current(true);
 
     video.addEventListener("timeupdate", onTimeUpdate);
     video.addEventListener("durationchange", onDuration);
@@ -844,6 +885,7 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
 
     return () => {
       cancelled = true;
+      holdHandlerRef.current = null;
       accessTokenRef.current = null;
       setLoadedStreamId(null);
       window.removeEventListener("pagehide", endSession);
@@ -877,6 +919,21 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
     if (!adPlayingRef.current) void videoRef.current?.play().catch(() => {});
   }, []);
   const pause = useCallback(() => videoRef.current?.pause(), []);
+  const capHeight = useCallback((maxHeight: number | null) => {
+    playerRef.current?.configure({ abr: { restrictions: { maxHeight: maxHeight ?? Number.POSITIVE_INFINITY } } });
+  }, []);
+  const segmentsAt = useCallback(async (time: number) => {
+    const player = playerRef.current;
+    const manifest = player?.getManifest?.();
+    if (!player || !manifest) return [];
+    const active = player.getVariantTracks().find((t) => t.active)?.id ?? null;
+    return recapSegmentRequests(manifest.variants, active, time);
+  }, []);
+  const hold = useCallback((on: boolean) => {
+    if (heldRef.current === on) return;
+    heldRef.current = on;
+    holdHandlerRef.current?.(on);
+  }, []);
   const skipSignal = useCallback(() => {
     const video = videoRef.current;
     const signal = activeSignalRef.current;
@@ -969,6 +1026,9 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
   }, [captionsVisible, activeTextTrack, selectTextTrack, disableCaptions]);
 
   return {
+    hold,
+    capHeight,
+    segmentsAt,
     videoRef,
     adContainerRef,
     adPlaying,

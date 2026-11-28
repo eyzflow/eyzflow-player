@@ -1490,6 +1490,12 @@
   overflow-wrap: anywhere;
 }
 
+/* The speaker (recap with video) sits beside the close button, on the right. */
+.eyz-recap__sound {
+  margin-left: auto;
+  margin-right: -8px;
+}
+
 /* The space between header and buttons, so the buttons stay at the bottom. */
 .eyz-recap__header {
   margin-bottom: auto;
@@ -1556,6 +1562,50 @@
 .eyz-recap__continue:focus-visible {
   outline: 2px solid var(--eyz-accent-hover);
   outline-offset: 2px;
+}
+
+/* Recap with video: the film's own <video> lies over the front photo, between the photo stack and the text. The
+   recap stops being one layer (no z-index of its own, no fade-in), so the video can sit inside it: stack and vignette
+   at 25, the video at 26, text, bars and buttons at 27. */
+.eyz-recap--video {
+  z-index: auto;
+  animation: none;
+}
+
+.eyz-recap--video .eyz-recap__stage {
+  z-index: auto;
+}
+
+.eyz-recap--video .eyz-recap__stack,
+.eyz-recap--video .eyz-recap__stage::after {
+  z-index: 25;
+}
+
+.eyz-recap--video .eyz-recap__copy,
+.eyz-recap--video > :not(.eyz-recap__stage) {
+  z-index: 27;
+}
+
+/* Placed and sized as the front photo (measured), tilted and drifting with it; hidden until a frame of the moment
+   plays, then it fades in over the still. Leaving a moment hides it at once. */
+.eyz-player--recap-video .eyz-video {
+  z-index: 26;
+  top: var(--eyz-recap-video-top);
+  left: var(--eyz-recap-video-left);
+  right: auto;
+  width: var(--eyz-recap-video-width);
+  height: var(--eyz-recap-video-height);
+  object-fit: cover;
+  border-radius: calc(var(--eyz-border-radius, 10px) * 0.5);
+  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+
+.eyz-player--recap-video-showing .eyz-video {
+  opacity: 1;
+  transition: opacity 0.9s ease;
 }
 
 /* Narrow players: the image over the text. */
