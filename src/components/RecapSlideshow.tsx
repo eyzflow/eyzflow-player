@@ -131,7 +131,7 @@ export function RecapSlideshow({ recap, slides, onClose }: Props) {
 
       <div
         className={`eyz-recap__stage eyz-recap__stage--${dir > 0 ? "next" : "prev"}`}
-        style={{ "--eyz-recap-seconds": `${seconds}s`, "--eyz-recap-play": paused ? "paused" : "running" } as React.CSSProperties}
+        style={{ "--eyz-recap-seconds": `${seconds}s`, "--eyz-recap-play": paused ? "paused" : "running", "--dir": dir } as React.CSSProperties}
       >
         {/* Keyed by run: the slide that was in front keeps its element (and its slow zoom) while it leaves. */}
         {from !== null && slides[from] && (
@@ -146,6 +146,14 @@ export function RecapSlideshow({ recap, slides, onClose }: Props) {
           />
         )}
         <SlideLayer key={`slide-${run}`} slide={slide} n={index} total={count} labels={labels} />
+        {/* Bands of light sweep across between the two pictures. */}
+        {from !== null && (
+          <div key={`bands-${run}`} className="eyz-recap__bands" aria-hidden="true">
+            {BANDS.map((band, i) => (
+              <span key={i} style={{ "--x": band.x, "--w": band.w, "--d": band.d } as React.CSSProperties} />
+            ))}
+          </div>
+        )}
       </div>
 
       <footer className="eyz-recap__nav">
@@ -201,15 +209,24 @@ type LayerProps = {
   onLeft?: () => void;
 };
 
-/** The vertical slices a picture comes in as. */
-const STRIPS = 7;
+/** The bands of light that sweep across during a change: where they start, how wide, how late. */
+const BANDS = [
+  { x: "9%", w: "3%", d: "0ms" },
+  { x: "24%", w: "9%", d: "70ms" },
+  { x: "47%", w: "2%", d: "130ms" },
+  { x: "58%", w: "13%", d: "30ms" },
+  { x: "83%", w: "5%", d: "110ms" },
+];
+
+/** The copies of a picture that trail behind it while it moves, fainter the further back. */
+const ECHOES = [1, 2, 3];
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
 /**
  * One slide: its picture filling the slideshow (slowly zooming, towards a corner that changes from slide to slide),
- * with the slide number, title and text over it. The picture is drawn as vertical slices so it can come in slice by
- * slice; together they show it whole.
+ * with the slide number, title and text over it. Faint copies of the picture (echoes) trail it while it comes in or
+ * leaves, like a motion smear; at rest they are hidden.
  */
 function SlideLayer({ slide, n, total, labels, leaving, onLeft }: LayerProps) {
   return (
@@ -223,10 +240,16 @@ function SlideLayer({ slide, n, total, labels, leaving, onLeft }: LayerProps) {
     >
       <div className="eyz-recap__picture">
         <div className="eyz-recap__zoom">
-          {Array.from({ length: STRIPS }, (_, i) => (
-            <span key={i} className="eyz-recap__strip" style={{ "--i": i, "--n": STRIPS } as React.CSSProperties}>
-              <img className="eyz-recap__image" src={slide.imageUrl} alt="" draggable={false} />
-            </span>
+          <img className="eyz-recap__image" src={slide.imageUrl} alt="" draggable={false} />
+          {ECHOES.map((k) => (
+            <img
+              key={k}
+              className="eyz-recap__image eyz-recap__echo"
+              style={{ "--k": k } as React.CSSProperties}
+              src={slide.imageUrl}
+              alt=""
+              draggable={false}
+            />
           ))}
         </div>
       </div>
