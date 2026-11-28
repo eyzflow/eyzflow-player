@@ -272,53 +272,48 @@ type Labels = {
   play: string;
   close: string;
   continueWatching: string;
-  slideOf: (n: number, total: number) => string;
 };
 
 const LABELS: Record<string, Labels> = {
   en: {
     recap: "Recap",
     openRecap: "Recap: the story so far",
-    previous: "Previous slide",
-    next: "Next slide",
-    pause: "Pause slideshow",
-    play: "Play slideshow",
+    previous: "Back",
+    next: "Next",
+    pause: "Pause",
+    play: "Play",
     close: "Close recap",
     continueWatching: "Continue watching",
-    slideOf: (n, total) => `Slide ${n} of ${total}`,
   },
   de: {
     recap: "Rückblick",
     openRecap: "Rückblick: was bisher geschah",
-    previous: "Vorherige Folie",
-    next: "Nächste Folie",
-    pause: "Diashow anhalten",
-    play: "Diashow abspielen",
+    previous: "Zurück",
+    next: "Weiter",
+    pause: "Anhalten",
+    play: "Abspielen",
     close: "Rückblick schließen",
     continueWatching: "Weiterschauen",
-    slideOf: (n, total) => `Folie ${n} von ${total}`,
   },
   fr: {
     recap: "Résumé",
     openRecap: "Résumé : l’histoire jusqu’ici",
-    previous: "Diapositive précédente",
-    next: "Diapositive suivante",
-    pause: "Mettre le diaporama en pause",
-    play: "Lire le diaporama",
+    previous: "Retour",
+    next: "Suivant",
+    pause: "Pause",
+    play: "Lecture",
     close: "Fermer le résumé",
     continueWatching: "Reprendre la lecture",
-    slideOf: (n, total) => `Diapositive ${n} sur ${total}`,
   },
   nl: {
     recap: "Samenvatting",
     openRecap: "Samenvatting: het verhaal tot nu toe",
-    previous: "Vorige dia",
-    next: "Volgende dia",
-    pause: "Diavoorstelling pauzeren",
-    play: "Diavoorstelling afspelen",
+    previous: "Terug",
+    next: "Volgende",
+    pause: "Pauzeren",
+    play: "Afspelen",
     close: "Samenvatting sluiten",
     continueWatching: "Verder kijken",
-    slideOf: (n, total) => `Dia ${n} van ${total}`,
   },
 };
 

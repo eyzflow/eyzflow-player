@@ -5,7 +5,7 @@
 - Recap (EYF-531): a new look, a stack of photos. Each slide's picture lands as a photo from the side the slideshow
   travels, tilted, settles slightly turned and floats gently while the slide lasts. The photos before stay fanned out
   behind it, darker the further back, and the oldest fades away. A blurred glow of the current picture tints the whole
-  slideshow, and the slide's count, title and text slide in over the stack at the bottom left. Going back lands the
+  slideshow, and the title and text slide in over the stack at the bottom left, told as a story: no slide numbers. Going back lands the
   photo from the other side. Pausing stops the movement. With reduced motion the photos change in place and the text
   fades in.
 

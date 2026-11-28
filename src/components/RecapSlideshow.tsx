@@ -154,7 +154,6 @@ export function RecapSlideshow({ recap, slides, onClose }: Props) {
         </div>
 
         <div key={`copy-${run}`} className="eyz-recap__copy" aria-live="polite" aria-atomic="true">
-          <span className="eyz-recap__count">{labels.slideOf(index + 1, count)}</span>
           {slide.title && <h2 className="eyz-recap__slide-title">{slide.title}</h2>}
           {slide.body && <p className="eyz-recap__body">{slide.body}</p>}
         </div>
