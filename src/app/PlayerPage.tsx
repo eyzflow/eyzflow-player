@@ -29,6 +29,9 @@ export function PlayerPage() {
   // Recap: `recap=0` turns it off, `recap=<url>` reads that recap VTT instead of the stream's own.
   const recapParam = params.get("recap");
   const recap = recapParam === null ? undefined : recapParam === "0" || recapParam === "false" ? false : recapParam;
+  // `lastWatchedAt=2026-11-20` tries a resume after a long break; `seasonRecap=<url>` a season recap at the start.
+  const lastWatchedAt = params.get("lastWatchedAt") ?? undefined;
+  const seasonRecap = params.get("seasonRecap") ?? undefined;
   const config: Partial<PlayerConfig> | undefined =
     adTag || castAppId
       ? {
@@ -74,6 +77,8 @@ export function PlayerPage() {
         watchProgressStore={progressLog}
         startTime={startTime}
         recap={recap}
+        lastWatchedAt={lastWatchedAt}
+        seasonRecap={seasonRecap}
         onRecapOpen={(r) => console.info("[demo] recap opened", JSON.stringify(r))}
         onRecapClose={() => console.info("[demo] recap closed")}
         renderOverlay={overlayDemo ? similarFilms : undefined}

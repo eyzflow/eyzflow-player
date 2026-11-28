@@ -226,13 +226,3 @@ function PhotoCard({ slide, place }: CardProps) {
     </div>
   );
 }
-
-/** The control bar's Recap button. */
-export function RecapButton({ onClick }: { onClick: () => void }) {
-  const labels = recapLabels();
-  return (
-    <button type="button" className="eyz-btn eyz-btn--recap" onClick={onClick} aria-label={labels.openRecap} data-tooltip={labels.openRecap}>
-      <Icon name="recap" />
-    </button>
-  );
-}

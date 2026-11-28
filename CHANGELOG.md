@@ -8,6 +8,12 @@
   slideshow, and the title and text slide in over the stack at the bottom left, told as a story: no slide numbers. Going back lands the
   photo from the other side. Pausing stops the movement. With reduced motion the photos change in place and the text
   fades in.
+- Recap button: now over the video, shaped like the Skip intro button, instead of an icon in the control bar. It shows
+  only when a recap helps: from 5 minutes in with at least 2 slides so far, while paused or while the controls show;
+  never before the film starts, while playing with the controls hidden, once the film is finished, or with a skip
+  button showing. New `lastWatchedAt`: resuming 3 or more days later, it shows prominently ("Catch up on the story")
+  for the first 20 seconds. New `seasonRecap` (a recap VTT URL): at the start of an episode it offers the episodes
+  before ("Previously"), prominently at first.
 
 ## 0.11.1
 

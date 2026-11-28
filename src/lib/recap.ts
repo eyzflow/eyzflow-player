@@ -264,8 +264,12 @@ export async function loadRecap({ cdnOrigin, streamId, url, languages, signal }:
 
 type Labels = {
   recap: string;
-  /** The control bar button's tooltip. */
+  /** The Recap button's tooltip. */
   openRecap: string;
+  /** The Recap button when resuming after a long break. */
+  catchUp: string;
+  /** The Recap button for the season recap (the episodes before). */
+  previously: string;
   previous: string;
   next: string;
   pause: string;
@@ -278,6 +282,8 @@ const LABELS: Record<string, Labels> = {
   en: {
     recap: "Recap",
     openRecap: "Recap: the story so far",
+    catchUp: "Catch up on the story",
+    previously: "Previously",
     previous: "Back",
     next: "Next",
     pause: "Pause",
@@ -288,6 +294,8 @@ const LABELS: Record<string, Labels> = {
   de: {
     recap: "Rückblick",
     openRecap: "Rückblick: was bisher geschah",
+    catchUp: "Was bisher geschah",
+    previously: "Bisher",
     previous: "Zurück",
     next: "Weiter",
     pause: "Anhalten",
@@ -298,6 +306,8 @@ const LABELS: Record<string, Labels> = {
   fr: {
     recap: "Résumé",
     openRecap: "Résumé : l’histoire jusqu’ici",
+    catchUp: "L’histoire jusqu’ici",
+    previously: "Précédemment",
     previous: "Retour",
     next: "Suivant",
     pause: "Pause",
@@ -308,6 +318,8 @@ const LABELS: Record<string, Labels> = {
   nl: {
     recap: "Samenvatting",
     openRecap: "Samenvatting: het verhaal tot nu toe",
+    catchUp: "Het verhaal tot nu toe",
+    previously: "Eerder",
     previous: "Terug",
     next: "Volgende",
     pause: "Pauzeren",

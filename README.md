@@ -61,6 +61,8 @@ export function Watch() {
 | `thumbnails` | `boolean \| string` | Seek bar thumbnails. `true` (default): the stream's own track; a string: the URL of a WebVTT sprite track; `false`: off. |
 | `recap` | `boolean \| string` | The Recap button: the story so far as slides. `true` (default): the stream's own recap, if it has one; a string: the URL of a recap VTT; `false`: off. See [Recap](#recap). |
 | `onRecapOpen` | `(recap: { language, title, slides }) => void` | The viewer opened the recap (the film pauses). `slides`: how many show. |
+| `lastWatchedAt` | `string \| number \| Date` | When the viewer last watched this film. Resuming 3 or more days later, the Recap button shows prominently. |
+| `seasonRecap` | `string` | The URL of a recap VTT of the episodes before, offered at the start of this episode. |
 | `onRecapClose` | `() => void` | The viewer closed the recap; the film plays on. |
 | `onTimeUpdate` | `(time: number, duration: number) => void` | About four times a second while the content plays, and after a seek. Not during an ad. |
 | `onPause` | `(time: number) => void` | The viewer paused (not an ad break or the end). |
@@ -180,10 +182,21 @@ Pass the films and the player does the rest: at the closing credits "Up next" sh
 
 A recap catches the viewer up on the film so far: a slideshow of stills, each with a title and a few lines, made in
 the dashboard (Stream → AI Recaps). The player finds it by itself at `{streamId}/recaps/index.json` on the stream CDN and
-shows a Recap button in the control bar.
+shows a Recap button over the video, shaped like the Skip intro button.
 
-- **When:** only once the viewer is past the first slide's moment in the film (resuming, or mid-film), and then only
-  the slides about what they have already seen. At the start of a film there is no button, so nothing is spoiled.
+- **When:** the button shows only when a recap helps, and never spoils:
+
+  | Moment | Recap button |
+  | --- | --- |
+  | Film not started, or less than 5 minutes in | No |
+  | 5 minutes in, with at least 2 slides up to there | Yes, while paused or while the controls show |
+  | Playing with the controls hidden | No |
+  | Resuming 3 or more days after `lastWatchedAt` | Yes, prominently for the first 20 seconds ("Catch up on the story") |
+  | Start of an episode with a `seasonRecap` | Yes, in its first 5 minutes ("Previously"), prominently at first |
+  | Film finished (the end, the end screen) | No |
+  | No recap for the stream, during an ad, while casting, with a skip button showing | No |
+
+  It shows only the slides about what the viewer has already seen.
 - **Length:** at most 12 slides. With more up to the viewer's position, every slide from the last 15 minutes stays and
   the rest are the earlier slides that matter most (`&p=`, below), in film order.
 - **Showing it:** it pauses the film and plays the slides over it on their own clock. ← / → step, Space pauses, Esc,
