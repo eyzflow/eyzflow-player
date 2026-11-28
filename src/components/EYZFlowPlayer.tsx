@@ -741,7 +741,7 @@ export function EYZFlowPlayer({
     resumedAfterBreak: playingStreamId === streamId && (startTime ?? 0) > 0 && isLongBreak(lastWatchedAt, loadedAt),
     playedSinceStart: playbackStart?.streamId === playingStreamId ? Math.max(0, currentTime - playbackStart.position) : null,
   });
-  const offerLabels = recapLabels();
+  const offerLabels = recapLabels(recap?.language ?? preferredSubtitleLanguage ?? preferredAudioLanguage);
   const offerLabel = offer?.recap === "season" ? offerLabels.previously : offer?.prominent ? offerLabels.catchUp : offerLabels.recap;
 
   // Apply theme as CSS custom properties
