@@ -1490,6 +1490,12 @@
   overflow-wrap: anywhere;
 }
 
+/* The speaker (recap with video) sits beside the close button, on the right. */
+.eyz-recap__sound {
+  margin-left: auto;
+  margin-right: -8px;
+}
+
 /* The space between header and buttons, so the buttons stay at the bottom. */
 .eyz-recap__header {
   margin-bottom: auto;

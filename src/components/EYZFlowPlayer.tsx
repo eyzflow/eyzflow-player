@@ -161,6 +161,12 @@ export type EYZFlowPlayerProps = {
    */
   recapVideo?: boolean;
   /**
+   * With recap video, whether the film's sound plays quietly under the moments when the viewer never chose: a speaker
+   * button in the recap toggles it, and the viewer's choice is remembered on the device. Overrides the config's
+   * `features.recapSound` (default off).
+   */
+  recapSound?: boolean;
+  /**
    * When the viewer last watched this film (a date, ISO string or milliseconds). Resuming 3 or more days later, the
    * Recap button shows prominently for the first seconds.
    */
@@ -225,6 +231,7 @@ export function EYZFlowPlayer({
   seekSteps: seekStepsProp,
   recap: recapProp = true,
   recapVideo: recapVideoProp,
+  recapSound: recapSoundProp,
   lastWatchedAt,
   seasonRecap,
   openRecapOnStart = false,
@@ -559,7 +566,9 @@ export function EYZFlowPlayer({
 
   const [recapOpen, setRecapOpen] = useState<{ streamId: string; recap: Recap; slides: Recap["slides"]; video: boolean } | null>(null);
   // The film's own moments on the recap's photos: the <video> is laid over the front photo (see use-recap-video.ts).
-  const recapVideo = useRecapVideo({ videoRef: shaka.videoRef, hold: shaka.hold, capHeight: shaka.capHeight, segmentsAt: shaka.segmentsAt });
+  const recapVideo = useRecapVideo({ videoRef: shaka.videoRef, hold: shaka.hold, capHeight: shaka.capHeight, segmentsAt: shaka.segmentsAt,
+    defaultSound: recapSoundProp ?? config.features.recapSound === true,
+  });
   const { begin: beginRecapVideo, end: endRecapVideo } = recapVideo;
   const adsOn = !!(config.features.ads && config.ads?.adTagUrl.trim());
   const openedRecap = recapOpen?.streamId === playingStreamId ? recapOpen : null;

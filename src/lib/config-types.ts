@@ -39,6 +39,11 @@ export type PlayerFeatures = {
    * fading in once it plays. Film recaps only, not with ads or reduced motion. Missing (older configs): off.
    */
   recapVideo?: boolean;
+  /**
+   * With `recapVideo`, the film's sound plays quietly under the moments (fading in and out per slide) unless the viewer
+   * turned it off; a speaker button in the recap toggles it and the viewer's choice is remembered. Missing: off.
+   */
+  recapSound?: boolean;
 };
 
 export type PlayerCastConfig = {
@@ -111,6 +116,7 @@ export const DEFAULT_FEATURES: PlayerFeatures = {
   seekButtons: true,
   recap: true,
   recapVideo: false,
+  recapSound: false,
 };
 
 export const DEFAULT_CONFIG: PlayerConfig = {

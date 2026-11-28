@@ -138,6 +138,7 @@ describe("helpers", () => {
     expect(recapLabels("de").recap).toBe("Rückblick");
     expect(recapLabels("nl-BE").continueWatching).toBe("Verder kijken");
     expect(recapLabels("xx").recap).toBe("Recap");
+    expect(recapLabels("fr").soundOn).toBe("Activer le son");
   });
 
   it("tries the app's languages before the browser's", () => {

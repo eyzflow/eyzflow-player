@@ -24,7 +24,8 @@
     "thumbnails": true,
     "seekButtons": true,
     "recap": true,
-    "recapVideo": false
+    "recapVideo": false,
+    "recapSound": false
   },
   "cast": {
     "receiverAppId": "",

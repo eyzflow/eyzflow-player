@@ -63,6 +63,7 @@ export function Watch() {
 | `onRecapOpen` | `(recap: { language, title, slides }) => void` | The viewer opened the recap (the film pauses). `slides`: how many show. |
 | `lastWatchedAt` | `string \| number \| Date` | When the viewer last watched this film. Resuming 3 or more days later, the Recap button shows prominently. |
 | `recapVideo` | `boolean` | The recap plays each slide's moment of the film on its photo instead of the still (see Recap). Overrides the config's `features.recapVideo`; default off. |
+| `recapSound` | `boolean` | With `recapVideo`, whether the film's sound plays quietly under the moments when the viewer never chose (the recap's speaker button toggles it, remembered per device). Overrides `features.recapSound`; default off. |
 | `seasonRecap` | `string` | The URL of a recap VTT of the episodes before, offered at the start of this episode. |
 | `openRecapOnStart` | `boolean` | Open the film's recap as soon as it stands at its start position, e.g. after a Recap button on your film page. See [A Recap button on your film page](#a-recap-button-on-your-film-page). |
 | `onRecapClose` | `() => void` | The viewer closed the recap; the film plays on. |
@@ -212,7 +213,11 @@ of an episode, a Recap button also shows over the video for a short while, shape
   shows and never past the viewer's position. The still shows first and the video fades in once a frame of it plays,
   so a slow seek never shows a spinner. Quality is capped at 720p while the recap plays, and the first seconds of the
   next slide's moment are fetched ahead into the browser cache, so its seek is served from there (this needs the stream
-  CDN to send a long `Cache-Control` on segments). Closing puts the film back where the viewer was, with its sound. While the
+  CDN to send a long `Cache-Control` on segments).
+  - **Sound:** muted unless `recapSound` (or the config's `features.recapSound`) says otherwise. When on, the film plays
+    at 30% volume under the text, fading in when a moment appears and out before it ends. A speaker button in the
+    recap's header (and M) toggles it, and the viewer's own choice is remembered on the device and wins over the
+    default. Closing gives the film back its own volume. Closing puts the film back where the viewer was, with its sound. While the
   recap plays, nothing counts as watching: no watch progress, analytics, royalty seconds, signals or `onTimeUpdate`.
   Stills stay for a season recap (its moments are other episodes'), a slide without its own `#t`, a stream with ads,
   and `prefers-reduced-motion`.

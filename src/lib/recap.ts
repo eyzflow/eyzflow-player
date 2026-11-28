@@ -279,6 +279,9 @@ type Labels = {
   play: string;
   close: string;
   continueWatching: string;
+  /** The recap's speaker button (recap with video): turns the film's sound on, or off again. */
+  soundOn: string;
+  soundOff: string;
 };
 
 const LABELS: Record<string, Labels> = {
@@ -293,6 +296,8 @@ const LABELS: Record<string, Labels> = {
     play: "Play",
     close: "Close recap",
     continueWatching: "Continue watching",
+    soundOn: "Turn sound on",
+    soundOff: "Turn sound off",
   },
   de: {
     recap: "Rückblick",
@@ -305,6 +310,8 @@ const LABELS: Record<string, Labels> = {
     play: "Abspielen",
     close: "Rückblick schließen",
     continueWatching: "Weiterschauen",
+    soundOn: "Ton einschalten",
+    soundOff: "Ton ausschalten",
   },
   fr: {
     recap: "Résumé",
@@ -317,6 +324,8 @@ const LABELS: Record<string, Labels> = {
     play: "Lecture",
     close: "Fermer le résumé",
     continueWatching: "Reprendre la lecture",
+    soundOn: "Activer le son",
+    soundOff: "Couper le son",
   },
   nl: {
     recap: "Samenvatting",
@@ -329,6 +338,8 @@ const LABELS: Record<string, Labels> = {
     play: "Afspelen",
     close: "Samenvatting sluiten",
     continueWatching: "Verder kijken",
+    soundOn: "Geluid aanzetten",
+    soundOff: "Geluid uitzetten",
   },
 };
 

@@ -55,19 +55,22 @@ export function RecapSlideshow({ recap, slides, onClose, video }: Props) {
     };
   }, [index, run, paused, done, last, count]);
 
-  // Each slide's moment of the film plays on its photo, from the moment the photo lands; a step stops it.
+  // Each slide's moment of the film plays on its photo, from the moment the photo lands; a step stops it. Its functions
+  // are stable; the control itself changes with the sound, which must not start the moment over.
+  const showMoment = video?.show;
+  const pauseMoment = video?.setPaused;
   useEffect(() => {
     const card = frontRef.current;
-    if (!video || !card || !slide) return;
+    if (!showMoment || !card || !slide) return;
     const following = slides[index + 1];
     const next = following ? { slide: following, seconds: following.end > following.start ? following.end - following.start : FALLBACK_SECONDS } : undefined;
-    return video.show(card, slide, seconds, dir, next);
+    return showMoment(card, slide, seconds, dir, next);
     // Per step only: a pause or a resize doesn't start the moment over.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [video, run]);
+  }, [showMoment, run]);
   useEffect(() => {
-    video?.setPaused(paused || done);
-  }, [video, paused, done]);
+    pauseMoment?.(paused || done);
+  }, [pauseMoment, paused, done]);
 
   // The next image loads while this slide shows.
   useEffect(() => {
@@ -87,6 +90,10 @@ export function RecapSlideshow({ recap, slides, onClose, video }: Props) {
       switch (e.key) {
         case "Escape":
           onClose();
+          break;
+        case "m":
+          if (!video) return;
+          video.setSound(!video.sound);
           break;
         case "ArrowLeft":
           dispatch({ type: "go", to: index - 1, count });
@@ -110,7 +117,7 @@ export function RecapSlideshow({ recap, slides, onClose, video }: Props) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [index, last, done, count, onClose]);
+  }, [index, last, done, count, onClose, video]);
 
   if (!slide) return null;
 
@@ -143,6 +150,18 @@ export function RecapSlideshow({ recap, slides, onClose, video }: Props) {
           <span className="eyz-recap__eyebrow">{labels.recap}</span>
           {recap.title && <span className="eyz-recap__title">{recap.title}</span>}
         </div>
+        {video && (
+          <button
+            type="button"
+            className="eyz-recap__icon-btn eyz-recap__sound"
+            onClick={() => video.setSound(!video.sound)}
+            aria-pressed={video.sound}
+            aria-label={video.sound ? labels.soundOff : labels.soundOn}
+            title={video.sound ? labels.soundOff : labels.soundOn}
+          >
+            <Icon name={video.sound ? "volumeUp" : "volumeOff"} size={20} />
+          </button>
+        )}
         <button type="button" className="eyz-recap__icon-btn eyz-recap__close" onClick={onClose} aria-label={labels.close} title={labels.close}>
           <Icon name="close" size={22} />
         </button>
