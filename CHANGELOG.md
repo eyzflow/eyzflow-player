@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.0
 
 - Recap with video (EYF-531): `recapVideo` / `features.recapVideo` play each slide's moment of the film from the main
   stream on its photo, muted, fading in over the still once it plays, never past the viewer's position. Closing puts
