@@ -22,7 +22,7 @@ import { seekSteps as resolveSeekSteps, type PlayerSeekConfig } from "../lib/see
 import { SeekButtons, SeekIcon } from "./controls/SeekButtons";
 import { completedRatio, eyzflowWatchHistoryStore, WatchProgressRecorder, type WatchProgressStore } from "../lib/watch-progress";
 import { condenseRecapSlides, loadRecap, recapLabels, recapLanguages, slidesUpTo, type Recap } from "../lib/recap";
-import { isLongBreak, recapOffer } from "../lib/recap-offer";
+import { isLongBreak, RECAP_PROMINENT_SECONDS, recapOffer } from "../lib/recap-offer";
 import { RecapSlideshow } from "./RecapSlideshow";
 
 function mergeConfig(
@@ -161,6 +161,13 @@ export type EYZFlowPlayerProps = {
    * 5 minutes, prominently at first.
    */
   seasonRecap?: string;
+  /**
+   * Open the film's recap as soon as the film stands at its start position, e.g. after a Recap button on the app's film
+   * page (see `findRecapOffer`). Once per stream, only for `streamId`, and only in the first seconds of playback: a
+   * stream without a recap just plays. Closing it plays on. Clear it once `onRecapOpen` fires, so a remount doesn't open
+   * it again.
+   */
+  openRecapOnStart?: boolean;
   /** The viewer opened the recap (the film pauses). `slides` is how many show: those up to the viewer's position, at most 12. */
   onRecapOpen?: (recap: { language: string | null; title: string | null; slides: number }) => void;
   /** The viewer closed the recap; the film plays on. */
@@ -210,6 +217,7 @@ export function EYZFlowPlayer({
   recap: recapProp = true,
   lastWatchedAt,
   seasonRecap,
+  openRecapOnStart = false,
   onRecapOpen,
   onRecapClose,
   startTime,
@@ -701,6 +709,22 @@ export function EYZFlowPlayer({
       (button ?? container)?.focus({ preventScroll: true });
     });
   }, [play]);
+
+  // The app asked for the recap on start: open it once the film stands at its start position (its first time update)
+  // and the recap has loaded. A recap that loads after the first seconds of playback no longer interrupts.
+  const recapOnStartFor = useRef<string | null>(null);
+  const playedOnStart = playbackStart?.streamId === playingStreamId ? currentTime - playbackStart.position : null;
+  useEffect(() => {
+    if (!openRecapOnStart || playingStreamId !== streamId || recapOnStartFor.current === streamId) return;
+    if (playedOnStart === null || state !== "ready" || adPlaying || casting || recapShownSlides) return;
+    if (playedOnStart > RECAP_PROMINENT_SECONDS) {
+      recapOnStartFor.current = streamId;
+      return;
+    }
+    if (!recap) return;
+    recapOnStartFor.current = streamId;
+    openRecap("film");
+  }, [openRecapOnStart, playingStreamId, streamId, playedOnStart, state, adPlaying, casting, recapShownSlides, recap, openRecap]);
 
   // The Recap button: when it shows, for which recap, and how (see recap-offer.ts).
   const [loadedAt] = useState(() => Date.now());

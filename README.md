@@ -63,6 +63,7 @@ export function Watch() {
 | `onRecapOpen` | `(recap: { language, title, slides }) => void` | The viewer opened the recap (the film pauses). `slides`: how many show. |
 | `lastWatchedAt` | `string \| number \| Date` | When the viewer last watched this film. Resuming 3 or more days later, the Recap button shows prominently. |
 | `seasonRecap` | `string` | The URL of a recap VTT of the episodes before, offered at the start of this episode. |
+| `openRecapOnStart` | `boolean` | Open the film's recap as soon as it stands at its start position, e.g. after a Recap button on your film page. See [A Recap button on your film page](#a-recap-button-on-your-film-page). |
 | `onRecapClose` | `() => void` | The viewer closed the recap; the film plays on. |
 | `onTimeUpdate` | `(time: number, duration: number) => void` | About four times a second while the content plays, and after a seek. Not during an ad. |
 | `onPause` | `(time: number) => void` | The viewer paused (not an ad break or the end). |
@@ -228,6 +229,30 @@ shows a Recap button over the video, shaped like the Skip intro button.
 - **Customize:** every part has an `eyz-recap…` class (`__progress`, `__header`, `__stage`, `__image`, `__slide-title`,
   `__body`, `__nav`, `__continue`, …); colours come from the theme. Texts in English, German, French and Dutch. On the
   dev page, `?recap=<url of a VTT>` tries a file and `?recap=0` turns it off.
+
+### A Recap button on your film page
+
+Next to "Continue watching", `findRecapOffer` says whether the film's recap is worth offering before playback, by the
+same rules as the player's button: from 5 minutes in with at least 2 slides up to there, prominently when last watched
+3 or more days ago, never for a finished film or a stream without a recap. It fetches nothing under 5 minutes.
+
+```tsx
+import { findRecapOffer } from "eyzflow-player";
+
+const offer = await findRecapOffer({
+  streamId,
+  position: progress.progress_seconds,
+  completed: progress.completed,
+  lastWatchedAt: progress.last_watched_at,
+  preferredSubtitleLanguage: locale, // the same languages the player gets
+});
+// null: no button. { prominent, slides, language, title }: show "Recap" ("Catch up on the story" when prominent).
+```
+
+The button opens your player page with `openRecapOnStart`: the player starts at `startTime` with the recap open,
+showing the same slides, and closing it plays on. It opens once per stream and only in the first seconds of playback,
+so a recap that can't be found just lets the film play. Clear the flag when `onRecapOpen` fires, so a remount (a retry,
+another version) doesn't open it again. On the dev page, `?openRecap=1` tries it.
 
 ## Overlay at the credits
 

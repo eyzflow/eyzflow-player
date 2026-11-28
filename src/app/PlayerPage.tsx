@@ -32,6 +32,8 @@ export function PlayerPage() {
   // `lastWatchedAt=2026-11-20` tries a resume after a long break; `seasonRecap=<url>` a season recap at the start.
   const lastWatchedAt = params.get("lastWatchedAt") ?? undefined;
   const seasonRecap = params.get("seasonRecap") ?? undefined;
+  // `openRecap=1` opens the recap on start, as after an app's Recap button (`findRecapOffer`).
+  const openRecapOnStart = params.get("openRecap") === "1";
   const config: Partial<PlayerConfig> | undefined =
     adTag || castAppId
       ? {
@@ -79,6 +81,7 @@ export function PlayerPage() {
         recap={recap}
         lastWatchedAt={lastWatchedAt}
         seasonRecap={seasonRecap}
+        openRecapOnStart={openRecapOnStart}
         onRecapOpen={(r) => console.info("[demo] recap opened", JSON.stringify(r))}
         onRecapClose={() => console.info("[demo] recap closed")}
         renderOverlay={overlayDemo ? similarFilms : undefined}
