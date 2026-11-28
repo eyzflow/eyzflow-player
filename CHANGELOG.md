@@ -3,12 +3,10 @@
 ## 0.11.2
 
 - Recap (EYF-531): a new look. The picture fills the slideshow, with the slide number, title and text on it at the
-  bottom left over a soft gradient. Slides change with a motion transition: the picture before slides away and smears
-  into fading echoes, bands of light of different widths sweep across, and the next picture slides in with its
-  echoes closing up onto it until it is sharp. The text before smears away first; then the number, title and text are
-  revealed one after another from the side the slide comes from, with a soft edge and a short echo. Going back runs
-  it the other way. Each picture zooms in slowly while it shows, towards a different corner from slide to slide, and
-  stops while the slideshow is paused. With reduced motion only a short fade remains.
+  bottom left over a soft gradient. While a slide shows, its picture and text drift slowly the way the slideshow
+  travels; when it ends they shoot out fast (the picture with a short motion smear, the text line after line) and the
+  next slide comes straight in, settling quickly before it starts drifting too. Going back runs it the other way, and
+  pausing stops the drift. With reduced motion only a short fade remains.
 
 ## 0.11.1
 

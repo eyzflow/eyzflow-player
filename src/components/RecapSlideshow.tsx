@@ -146,14 +146,6 @@ export function RecapSlideshow({ recap, slides, onClose }: Props) {
           />
         )}
         <SlideLayer key={`slide-${run}`} slide={slide} n={index} total={count} labels={labels} />
-        {/* Bands of light sweep across between the two pictures. */}
-        {from !== null && (
-          <div key={`bands-${run}`} className="eyz-recap__bands" aria-hidden="true">
-            {BANDS.map((band, i) => (
-              <span key={i} style={{ "--x": band.x, "--w": band.w, "--d": band.d } as React.CSSProperties} />
-            ))}
-          </div>
-        )}
       </div>
 
       <footer className="eyz-recap__nav">
@@ -209,30 +201,20 @@ type LayerProps = {
   onLeft?: () => void;
 };
 
-/** The bands of light that sweep across during a change: where they start, how wide, how late. */
-const BANDS = [
-  { x: "9%", w: "3%", d: "0ms" },
-  { x: "24%", w: "9%", d: "70ms" },
-  { x: "47%", w: "2%", d: "130ms" },
-  { x: "58%", w: "13%", d: "30ms" },
-  { x: "83%", w: "5%", d: "110ms" },
-];
-
 /** The copies of a picture that trail behind it while it moves, fainter the further back. */
 const ECHOES = [1, 2, 3];
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
 /**
- * One slide: its picture filling the slideshow (slowly zooming, towards a corner that changes from slide to slide),
- * with the slide number, title and text over it. Faint copies of the picture (echoes) trail it while it comes in or
- * leaves, like a motion smear; at rest they are hidden.
+ * One slide: its picture filling the slideshow with the slide number, title and text over it. While it shows, picture
+ * and text drift slowly the way the slideshow travels; when it ends they shoot out fast and the next slide comes in.
+ * Faint copies of the picture (echoes) trail it while it comes in or leaves, like a motion smear.
  */
 function SlideLayer({ slide, n, total, labels, leaving, onLeft }: LayerProps) {
   return (
     <div
       className={`eyz-recap__layer eyz-recap__layer--${leaving ? "leaving" : "entering"}`}
-      data-pan={n % 4}
       aria-hidden={leaving || undefined}
       aria-live={leaving ? undefined : "polite"}
       aria-atomic={leaving ? undefined : true}

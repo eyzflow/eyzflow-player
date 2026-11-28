@@ -1257,21 +1257,21 @@
   z-index: 1;
 }
 
-/* The picture before smears away (see the echoes below) and fades. */
+/* The slide before shoots out fast (see the picture and text below) and is gone. */
 .eyz-recap__layer--leaving {
   z-index: 0;
   pointer-events: none;
-  animation: eyz-recap-leave 0.7s ease-in both;
+  animation: eyz-recap-leave 0.45s cubic-bezier(0.7, 0, 0.84, 0) both;
 }
 
 @keyframes eyz-recap-leave {
-  60% { opacity: 0.6; }
+  70% { opacity: 0.7; }
   to { opacity: 0; }
 }
 
-/* The next picture fades in over it as its echoes close up. */
+/* The next one comes straight in behind it. */
 .eyz-recap__layer--entering {
-  animation: eyz-recap-arrive 0.5s ease-out 0.18s both;
+  animation: eyz-recap-arrive 0.35s ease-out 0.12s both;
 }
 
 @keyframes eyz-recap-arrive {
@@ -1298,22 +1298,18 @@
   container-type: size;
 }
 
-/* While a slide shows, its picture zooms in slowly towards a corner that changes from slide to slide. */
+/* While a slide shows, its picture drifts slowly the way the slideshow travels (slightly enlarged, so no edge shows).
+   It keeps drifting while it shoots out, so the exit carries on its movement. */
 .eyz-recap__zoom {
   position: absolute;
   inset: 0;
-  animation: eyz-recap-zoom calc(var(--eyz-recap-seconds, 7s) + 1.5s) linear both;
+  animation: eyz-recap-drift calc(var(--eyz-recap-seconds, 7s) + 1.2s) linear both;
   animation-play-state: var(--eyz-recap-play, running);
-  transform-origin: 30% 40%;
 }
 
-.eyz-recap__layer[data-pan="1"] .eyz-recap__zoom { transform-origin: 70% 35%; }
-.eyz-recap__layer[data-pan="2"] .eyz-recap__zoom { transform-origin: 65% 70%; }
-.eyz-recap__layer[data-pan="3"] .eyz-recap__zoom { transform-origin: 35% 65%; }
-
-@keyframes eyz-recap-zoom {
-  from { transform: scale(1.02); }
-  to { transform: scale(1.1); }
+@keyframes eyz-recap-drift {
+  from { transform: scale(1.12) translateX(calc(var(--dir, 1) * 3%)); }
+  to { transform: scale(1.12) translateX(calc(var(--dir, 1) * -3%)); }
 }
 
 .eyz-recap__image {
@@ -1332,72 +1328,40 @@
 
 /* Leaving: the picture slides away while its echoes stretch out behind it and fade, a smear in its direction. */
 .eyz-recap__layer--leaving .eyz-recap__image:not(.eyz-recap__echo) {
-  animation: eyz-recap-slide-out 0.7s cubic-bezier(0.5, 0, 0.75, 0) both;
+  animation: eyz-recap-slide-out 0.45s cubic-bezier(0.7, 0, 0.84, 0) both;
 }
 
 .eyz-recap__layer--leaving .eyz-recap__echo {
-  animation: eyz-recap-smear-out 0.7s cubic-bezier(0.4, 0, 0.6, 1) both;
+  animation: eyz-recap-smear-out 0.45s cubic-bezier(0.7, 0, 0.84, 0) both;
 }
 
 @keyframes eyz-recap-slide-out {
-  to { transform: translateX(calc(var(--dir, 1) * -6%)); }
+  to { transform: translateX(calc(var(--dir, 1) * -22%)); }
 }
 
 @keyframes eyz-recap-smear-out {
   from { opacity: 0; transform: none; }
-  35% { opacity: calc(0.5 - var(--k) * 0.12); transform: translateX(calc(var(--dir, 1) * var(--k) * -3%)); }
-  to { opacity: 0; transform: translateX(calc(var(--dir, 1) * var(--k) * -9%)); }
+  40% { opacity: calc(0.5 - var(--k) * 0.12); transform: translateX(calc(var(--dir, 1) * var(--k) * 2%)); }
+  to { opacity: 0; transform: translateX(calc(var(--dir, 1) * var(--k) * 5%)); }
 }
 
 /* Coming in: the picture settles from the other side while its echoes, spread out ahead of it, close up onto it. */
 .eyz-recap__layer--entering .eyz-recap__image:not(.eyz-recap__echo) {
-  animation: eyz-recap-slide-in 0.9s var(--eyz-recap-ease) 0.18s both;
+  animation: eyz-recap-slide-in 0.8s var(--eyz-recap-ease) 0.12s both;
 }
 
 .eyz-recap__layer--entering .eyz-recap__echo {
-  animation: eyz-recap-smear-in 0.9s var(--eyz-recap-ease) 0.18s both;
+  animation: eyz-recap-smear-in 0.8s var(--eyz-recap-ease) 0.12s both;
 }
 
 @keyframes eyz-recap-slide-in {
-  from { transform: translateX(calc(var(--dir, 1) * 5%)); }
+  from { transform: translateX(calc(var(--dir, 1) * 14%)); }
   to { transform: none; }
 }
 
 @keyframes eyz-recap-smear-in {
   from { opacity: calc(0.55 - var(--k) * 0.12); transform: translateX(calc(var(--dir, 1) * var(--k) * 7%)); }
   to { opacity: 0; transform: none; }
-}
-
-/* Bands of light of different widths sweep across while the pictures change. */
-.eyz-recap__bands {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.eyz-recap__bands > span {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: var(--x);
-  width: var(--w);
-  background: color-mix(in srgb, var(--eyz-text) 13%, transparent);
-  transform-origin: left center;
-  opacity: 0;
-  animation: eyz-recap-band 0.75s cubic-bezier(0.65, 0, 0.35, 1) both;
-  animation-delay: calc(0.1s + var(--d));
-}
-
-.eyz-recap__stage--prev .eyz-recap__bands > span {
-  transform-origin: right center;
-}
-
-@keyframes eyz-recap-band {
-  from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 30%)) scaleX(0); }
-  45% { opacity: 1; transform: translateX(0) scaleX(1); }
-  to { opacity: 0; transform: translateX(calc(var(--dir, 1) * -40%)) scaleX(0.3); }
 }
 
 /* The text sits on the picture, bottom left, clear of the buttons. */
@@ -1413,6 +1377,14 @@
   gap: 12px;
   overflow: hidden;
   text-shadow: 0 1px 12px color-mix(in srgb, var(--eyz-bg) 60%, transparent);
+  /* The text drifts slowly with the picture while the slide shows. */
+  animation: eyz-recap-text-drift calc(var(--eyz-recap-seconds, 7s) + 1.2s) linear both;
+  animation-play-state: var(--eyz-recap-play, running);
+}
+
+@keyframes eyz-recap-text-drift {
+  from { transform: translateX(calc(var(--dir, 1) * 10px)); }
+  to { transform: translateX(calc(var(--dir, 1) * -22px)); }
 }
 
 .eyz-recap__count {
@@ -1456,15 +1428,15 @@
 /* The text arrives after the picture: the number, then the title and the body, each revealed from one side with a
    smeared edge and an echo trailing behind. The text before smears away and fades first. */
 .eyz-recap__layer--entering .eyz-recap__count {
-  animation: eyz-recap-reveal 0.6s var(--eyz-recap-ease) 0.4s both;
+  animation: eyz-recap-reveal 0.55s var(--eyz-recap-ease) 0.3s both;
 }
 
 .eyz-recap__layer--entering .eyz-recap__slide-title {
-  animation: eyz-recap-reveal 0.85s var(--eyz-recap-ease) 0.48s both;
+  animation: eyz-recap-reveal 0.75s var(--eyz-recap-ease) 0.36s both;
 }
 
 .eyz-recap__layer--entering .eyz-recap__body {
-  animation: eyz-recap-reveal 0.75s var(--eyz-recap-ease) 0.64s both;
+  animation: eyz-recap-reveal 0.7s var(--eyz-recap-ease) 0.5s both;
 }
 
 /* A soft-edged mask sweeps across (from the side the slide comes from), while the echo shadow closes up. */
@@ -1517,14 +1489,18 @@
   }
 }
 
-.eyz-recap__layer--leaving .eyz-recap__text {
-  animation: eyz-recap-text-out 0.32s ease-in both;
+/* At the end the text shoots out fast in the same direction, line after line. */
+.eyz-recap__layer--leaving .eyz-recap__text > * {
+  animation: eyz-recap-text-out 0.35s cubic-bezier(0.7, 0, 0.84, 0) both;
 }
+
+.eyz-recap__layer--leaving .eyz-recap__slide-title { animation-delay: 0.03s; }
+.eyz-recap__layer--leaving .eyz-recap__body { animation-delay: 0.06s; }
 
 @keyframes eyz-recap-text-out {
   to {
     opacity: 0;
-    transform: translateX(calc(var(--dir, 1) * -24px));
+    transform: translateX(calc(var(--dir, 1) * -90px));
     text-shadow: calc(var(--dir, 1) * 16px) 0 3px color-mix(in srgb, var(--eyz-text) 35%, transparent), calc(var(--dir, 1) * 32px) 0 6px color-mix(in srgb, var(--eyz-text) 15%, transparent);
   }
 }
@@ -1635,7 +1611,7 @@
     animation: none;
   }
 
-  /* Only a short fade from slide to slide: no smear, bands, text sweep or zoom. */
+  /* Only a short fade from slide to slide: no drift, smear or text sweep. */
   .eyz-recap__layer--leaving {
     display: none;
   }
@@ -1644,11 +1620,9 @@
     animation: eyz-recap-in 0.2s ease-out both;
   }
 
-  .eyz-recap__bands {
-    display: none;
-  }
-
   .eyz-recap__zoom,
+  .eyz-recap__text,
+  .eyz-recap__layer--leaving .eyz-recap__text > *,
   .eyz-recap__layer .eyz-recap__image,
   .eyz-recap__layer--entering .eyz-recap__count,
   .eyz-recap__layer--entering .eyz-recap__slide-title,
