@@ -24,4 +24,6 @@ export type {
 export { eyzflowWatchHistoryStore } from "./lib/watch-progress";
 export type { EYZFlowWatchHistoryTarget, WatchProgress, WatchProgressStore } from "./lib/watch-progress";
 export { loadRecap, parseRecapVtt } from "./lib/recap";
+export { findRecapOffer, recapBeforePlay } from "./lib/recap-before-play";
+export type { FindRecapOfferOptions, RecapBeforePlayInput, RecapOfferBeforePlay } from "./lib/recap-before-play";
 export type { Recap, RecapDocument, RecapIndex, RecapIndexEntry, RecapSlide } from "./lib/recap";

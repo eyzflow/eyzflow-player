@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0
+
+- Recap from the app's film page (EYF-534): new `findRecapOffer({ streamId, position, completed, lastWatchedAt, … })`
+  says whether a Recap button next to "Continue watching" makes sense, by the player's own rules (5 minutes in, at least
+  2 slides up to there, prominently after 3 or more days, never once finished or without a recap). New
+  `openRecapOnStart`: the player opens the recap as soon as the film stands at its start position, once per stream and
+  only in the first seconds of playback; closing it plays on. Dev page: `?openRecap=1`.
+
 ## 0.11.2
 
 - Recap (EYF-531): a new look, a stack of photos. Each slide's picture lands as a photo from the side the slideshow
