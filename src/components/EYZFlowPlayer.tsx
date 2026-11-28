@@ -559,7 +559,7 @@ export function EYZFlowPlayer({
 
   const [recapOpen, setRecapOpen] = useState<{ streamId: string; recap: Recap; slides: Recap["slides"]; video: boolean } | null>(null);
   // The film's own moments on the recap's photos: the <video> is laid over the front photo (see use-recap-video.ts).
-  const recapVideo = useRecapVideo({ videoRef: shaka.videoRef, hold: shaka.hold });
+  const recapVideo = useRecapVideo({ videoRef: shaka.videoRef, hold: shaka.hold, capHeight: shaka.capHeight, segmentsAt: shaka.segmentsAt });
   const { begin: beginRecapVideo, end: endRecapVideo } = recapVideo;
   const adsOn = !!(config.features.ads && config.ads?.adTagUrl.trim());
   const openedRecap = recapOpen?.streamId === playingStreamId ? recapOpen : null;

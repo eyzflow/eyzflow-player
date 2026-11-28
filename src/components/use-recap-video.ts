@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { recapVideoMoment } from "../lib/recap-video";
+import { RECAP_VIDEO_MAX_HEIGHT, segmentKey, warmSegments, type SegmentRequest } from "../lib/recap-preload";
 import type { RecapSlide } from "../lib/recap";
 
 /** Where the front photo of the recap stands in the player, in pixels: the video takes its place. */
@@ -9,10 +10,10 @@ export type RecapVideoFrame = { left: number; top: number; width: number; height
 export type RecapVideoControl = {
   /**
    * Plays the slide's moment on `card` (the front photo's element) once its landing is done and a frame of it is on
-   * screen; until then the still shows. Returns the function that stops it. A slide without a playable moment keeps
-   * its still.
+   * screen; until then the still shows. Once it shows, the start of `next`'s moment is preloaded. Returns the function
+   * that stops it. A slide without a playable moment keeps its still.
    */
-  show: (card: HTMLElement, slide: RecapSlide, slideSeconds: number, dir: 1 | -1) => () => void;
+  show: (card: HTMLElement, slide: RecapSlide, slideSeconds: number, dir: 1 | -1, next?: { slide: RecapSlide; seconds: number }) => () => void;
   /** The slideshow paused, or finished: the moment holds still with it. */
   setPaused: (paused: boolean) => void;
 };
@@ -33,8 +34,16 @@ function floatKeyframes(dir: 1 | -1): Keyframe[] {
  * is in the player and is laid over the front photo (`eyz-player--recap-video`), muted, while `hold` keeps playback
  * reporting quiet. `begin` before the first slide, `end` to put the film back where the viewer was.
  */
-export function useRecapVideo(options: { videoRef: React.RefObject<HTMLVideoElement | null>; hold: (on: boolean) => void }) {
-  const { videoRef, hold } = options;
+export function useRecapVideo(options: {
+  videoRef: React.RefObject<HTMLVideoElement | null>;
+  hold: (on: boolean) => void;
+  capHeight: (maxHeight: number | null) => void;
+  segmentsAt: (time: number) => Promise<SegmentRequest[]>;
+}) {
+  const { videoRef, hold, capHeight, segmentsAt } = options;
+  // Segments already preloaded in this recap, and the preloads still running (stopped on close).
+  const warmed = useRef(new Set<string>());
+  const preloads = useRef<AbortController | null>(null);
   const [frame, setFrame] = useState<RecapVideoFrame | null>(null);
   const [showing, setShowing] = useState(false);
   const saved = useRef<{ position: number; muted: boolean } | null>(null);
@@ -49,19 +58,40 @@ export function useRecapVideo(options: { videoRef: React.RefObject<HTMLVideoElem
       saved.current = { position, muted: video.muted };
       paused.current = false;
       hold(true);
+      capHeight(RECAP_VIDEO_MAX_HEIGHT);
       video.muted = true;
+      warmed.current.clear();
+      preloads.current = new AbortController();
     },
-    [videoRef, hold],
+    [videoRef, hold, capHeight],
+  );
+
+  /** Fetches the first seconds of `from` into the HTTP cache, so the seek there is answered from it. */
+  const preload = useCallback(
+    async (from: number) => {
+      const signal = preloads.current?.signal;
+      if (!signal || signal.aborted) return;
+      const requests = (await segmentsAt(from)).filter((r) => !warmed.current.has(segmentKey(r)));
+      for (const r of requests) warmed.current.add(segmentKey(r));
+      if (requests.length && !signal.aborted) await warmSegments(requests, signal);
+    },
+    [segmentsAt],
   );
 
   const show = useCallback(
-    (card: HTMLElement, slide: RecapSlide, slideSeconds: number, dir: 1 | -1) => {
+    (card: HTMLElement, slide: RecapSlide, slideSeconds: number, dir: 1 | -1, next?: { slide: RecapSlide; seconds: number }) => {
       const video = videoRef.current;
       const position = saved.current?.position;
       setShowing(false);
       const moment = video && position !== undefined ? recapVideoMoment(slide, slideSeconds, position) : null;
+      const nextMoment = next && position !== undefined ? recapVideoMoment(next.slide, next.seconds, position) : null;
+      // Preloaded once this moment is on screen, so it doesn't take bandwidth from this seek.
+      const preloadNext = () => {
+        if (nextMoment) void preload(nextMoment.from);
+      };
       if (!video || !moment) {
         setFrame(null);
+        preloadNext();
         return () => {};
       }
 
@@ -84,6 +114,7 @@ export function useRecapVideo(options: { videoRef: React.RefObject<HTMLVideoElem
       const landed = performance.now() + LAND_MS;
       const reveal = () => {
         if (stopped) return;
+        preloadNext();
         const wait = landed - performance.now();
         if (wait > 0) timer = setTimeout(() => !stopped && setShowing(true), wait);
         else setShowing(true);
@@ -116,7 +147,7 @@ export function useRecapVideo(options: { videoRef: React.RefObject<HTMLVideoElem
         setShowing(false);
       };
     },
-    [videoRef],
+    [videoRef, preload],
   );
 
   const setPaused = useCallback(
@@ -145,9 +176,12 @@ export function useRecapVideo(options: { videoRef: React.RefObject<HTMLVideoElem
     const back = saved.current;
     saved.current = null;
     current.current = null;
+    preloads.current?.abort();
+    preloads.current = null;
     setFrame(null);
     setShowing(false);
     if (!video || !back) return;
+    capHeight(null);
     video.muted = back.muted;
     if (options.restore === false) {
       hold(false);
@@ -167,7 +201,7 @@ export function useRecapVideo(options: { videoRef: React.RefObject<HTMLVideoElem
       });
     }
     hold(false);
-  }, [videoRef, hold]);
+  }, [videoRef, hold, capHeight]);
 
   const control = useMemo<RecapVideoControl>(() => ({ show, setPaused }), [show, setPaused]);
   return { frame, showing, begin, end, control };

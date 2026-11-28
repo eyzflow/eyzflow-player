@@ -12,6 +12,7 @@ import {
   type PlaybackLimitCode,
   type PlaybackLimitError,
 } from "./playback-session";
+import { recapSegmentRequests, type SegmentRequest } from "./recap-preload";
 import { SHAKA_AD_EVENTS, type ShakaAd, type ShakaAdManager, type ShakaError, type ShakaPlayerApi, type ShakaThumbnail, type ShakaTrack, type ShakaTextTrack } from "./shaka-types";
 import { audioPreference, bitrateRestrictions, matchesLanguage } from "./playback-preferences";
 import { audioOptionsFrom, shakaAudioTrackFor, type AudioOption, forcedTextTrackFor } from "./media-tracks";
@@ -99,6 +100,10 @@ export type UseShakaReturn = {
    * is then.
    */
   hold: (on: boolean) => void;
+  /** Keeps adaptive quality at or below this picture height; null lifts it. */
+  capHeight: (maxHeight: number | null) => void;
+  /** The segment requests that will play the first seconds from `time` with the recap's quality cap (recap-preload.ts). */
+  segmentsAt: (time: number) => Promise<SegmentRequest[]>;
   videoRef: React.RefObject<HTMLVideoElement | null>;
   /** The element IMA draws ads and their UI in: placed over the video, below the player's own overlays. */
   adContainerRef: React.RefObject<HTMLDivElement | null>;
@@ -914,6 +919,16 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
     if (!adPlayingRef.current) void videoRef.current?.play().catch(() => {});
   }, []);
   const pause = useCallback(() => videoRef.current?.pause(), []);
+  const capHeight = useCallback((maxHeight: number | null) => {
+    playerRef.current?.configure({ abr: { restrictions: { maxHeight: maxHeight ?? Number.POSITIVE_INFINITY } } });
+  }, []);
+  const segmentsAt = useCallback(async (time: number) => {
+    const player = playerRef.current;
+    const manifest = player?.getManifest?.();
+    if (!player || !manifest) return [];
+    const active = player.getVariantTracks().find((t) => t.active)?.id ?? null;
+    return recapSegmentRequests(manifest.variants, active, time);
+  }, []);
   const hold = useCallback((on: boolean) => {
     if (heldRef.current === on) return;
     heldRef.current = on;
@@ -1012,6 +1027,8 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
 
   return {
     hold,
+    capHeight,
+    segmentsAt,
     videoRef,
     adContainerRef,
     adPlaying,

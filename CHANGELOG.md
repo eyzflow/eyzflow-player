@@ -7,6 +7,8 @@
   the film back where the viewer was. While it plays, the player reports nothing: no watch progress, analytics, royalty
   seconds, signals or time updates, and no ad break starts. Stills stay for season recaps, slides without their own
   `#t`, streams with ads and reduced motion. Off by default.
+  While the recap plays, quality is capped at 720p, and the next slide's moment (its first 4 seconds, video and audio)
+  is preloaded into the HTTP cache so its seek doesn't wait on the network.
 - The Recap button over the video now shows only for the first 20 seconds after a resume (prominently after a long
   break) or at the start of an episode with a season recap. Otherwise a recap is offered by a Recap icon in the control
   bar, beside the other icon buttons; the button no longer shows whenever the film is paused.

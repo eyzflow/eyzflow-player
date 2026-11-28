@@ -59,7 +59,9 @@ export function RecapSlideshow({ recap, slides, onClose, video }: Props) {
   useEffect(() => {
     const card = frontRef.current;
     if (!video || !card || !slide) return;
-    return video.show(card, slide, seconds, dir);
+    const following = slides[index + 1];
+    const next = following ? { slide: following, seconds: following.end > following.start ? following.end - following.start : FALLBACK_SECONDS } : undefined;
+    return video.show(card, slide, seconds, dir, next);
     // Per step only: a pause or a resize doesn't start the moment over.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [video, run]);

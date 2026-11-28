@@ -210,7 +210,9 @@ of an episode, a Recap button also shows over the video for a short while, shape
 - **Video:** `recapVideo` (or the config's `features.recapVideo`, off by default) plays each slide's moment of the film
   on its photo instead of the still: from the main stream, muted, starting at the slide's `#t`, for as long as the slide
   shows and never past the viewer's position. The still shows first and the video fades in once a frame of it plays,
-  so a slow seek never shows a spinner. Closing puts the film back where the viewer was, with its sound. While the
+  so a slow seek never shows a spinner. Quality is capped at 720p while the recap plays, and the first seconds of the
+  next slide's moment are fetched ahead into the browser cache, so its seek is served from there (this needs the stream
+  CDN to send a long `Cache-Control` on segments). Closing puts the film back where the viewer was, with its sound. While the
   recap plays, nothing counts as watching: no watch progress, analytics, royalty seconds, signals or `onTimeUpdate`.
   Stills stay for a season recap (its moments are other episodes'), a slide without its own `#t`, a stream with ads,
   and `prefers-reduced-motion`.
