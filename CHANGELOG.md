@@ -2,11 +2,13 @@
 
 ## 0.11.2
 
-- Recap (EYF-531): slides change with a transition. The next picture wipes in from the side it comes from (the right
-  going forward, the left going back) with a soft light running across it, while the slide before drifts away and
-  fades; its text clears first, then the new count, title and text rise in one after another. Each picture zooms in
-  slowly while it shows, towards a different corner from slide to slide, and stops while the slideshow is paused.
-  With reduced motion only a short fade remains.
+- Recap (EYF-531): a new look. The picture fills the slideshow, with the slide number, title and text on it at the
+  bottom left over a soft gradient. Slides change with a transition: the next picture comes in as vertical slices,
+  one after another, each sliding into place out of a blur, from the side it comes from (the right going forward, the
+  left going back), while the picture before dims under them. The text before clears first, then the number, the
+  title (sliding in with a fading echo behind it) and the text arrive in turn. Each picture zooms in slowly while it
+  shows, towards a different corner from slide to slide, and stops while the slideshow is paused. With reduced
+  motion only a short fade remains.
 
 ## 0.11.1
 

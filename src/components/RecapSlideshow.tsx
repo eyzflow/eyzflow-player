@@ -201,7 +201,16 @@ type LayerProps = {
   onLeft?: () => void;
 };
 
-/** One slide: its picture (slowly zooming, panned four ways in turn) beside its count, title and text. */
+/** The vertical slices a picture comes in as. */
+const STRIPS = 7;
+
+const pad = (value: number) => String(value).padStart(2, "0");
+
+/**
+ * One slide: its picture filling the slideshow (slowly zooming, towards a corner that changes from slide to slide),
+ * with the slide number, title and text over it. The picture is drawn as vertical slices so it can come in slice by
+ * slice; together they show it whole.
+ */
 function SlideLayer({ slide, n, total, labels, leaving, onLeft }: LayerProps) {
   return (
     <div
@@ -212,13 +221,20 @@ function SlideLayer({ slide, n, total, labels, leaving, onLeft }: LayerProps) {
       aria-atomic={leaving ? undefined : true}
       onAnimationEnd={leaving ? (e) => { if (e.target === e.currentTarget) onLeft?.(); } : undefined}
     >
-      <figure className="eyz-recap__figure">
-        <span className="eyz-recap__frame">
-          <img className="eyz-recap__image" src={slide.imageUrl} alt="" draggable={false} />
-        </span>
-      </figure>
+      <div className="eyz-recap__picture">
+        <div className="eyz-recap__zoom">
+          {Array.from({ length: STRIPS }, (_, i) => (
+            <span key={i} className="eyz-recap__strip" style={{ "--i": i, "--n": STRIPS } as React.CSSProperties}>
+              <img className="eyz-recap__image" src={slide.imageUrl} alt="" draggable={false} />
+            </span>
+          ))}
+        </div>
+      </div>
       <div className="eyz-recap__text">
-        <span className="eyz-recap__count">{labels.slideOf(n + 1, total)}</span>
+        <span className="eyz-recap__count" aria-label={labels.slideOf(n + 1, total)}>
+          <span className="eyz-recap__count-now">{pad(n + 1)}</span>
+          <span className="eyz-recap__count-total">{pad(total)}</span>
+        </span>
         {slide.title && <h2 className="eyz-recap__slide-title">{slide.title}</h2>}
         {slide.body && <p className="eyz-recap__body">{slide.body}</p>}
       </div>
