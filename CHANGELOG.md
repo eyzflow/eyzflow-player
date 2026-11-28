@@ -2,11 +2,12 @@
 
 ## 0.11.2
 
-- Recap (EYF-531): a new look. The picture fills the slideshow, with the slide number, title and text on it at the
-  bottom left over a soft gradient. While a slide shows, its picture and text drift slowly the way the slideshow
-  travels; when it ends they shoot out fast (the picture with a short motion smear, the text line after line) and the
-  next slide comes straight in, settling quickly before it starts drifting too. Going back runs it the other way, and
-  pausing stops the drift. With reduced motion only a short fade remains.
+- Recap (EYF-531): a new look, a stack of photos. Each slide's picture lands as a photo from the side the slideshow
+  travels, tilted, settles slightly turned and floats gently while the slide lasts. The photos before stay fanned out
+  behind it, darker the further back, and the oldest fades away. A blurred glow of the current picture tints the whole
+  slideshow, and the slide's count, title and text slide in over the stack at the bottom left. Going back lands the
+  photo from the other side. Pausing stops the movement. With reduced motion the photos change in place and the text
+  fades in.
 
 ## 0.11.1
 

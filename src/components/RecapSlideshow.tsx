@@ -23,7 +23,7 @@ export function RecapSlideshow({ recap, slides, onClose }: Props) {
   const count = slides.length;
   // `done`: finished, the last slide stays with "Continue watching". `run` changes on every step, so a slide shown
   // again starts its clock (and progress) over.
-  const [{ index, done, run, from, dir }, dispatch] = useReducer(slideStep, { index: 0, done: false, run: 0, from: null, dir: 1 });
+  const [{ index, done, run, dir, trail }, dispatch] = useReducer(slideStep, { index: 0, done: false, run: 0, dir: 1, trail: [] });
   const [paused, setPaused] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const slide = slides[index];
@@ -131,21 +131,33 @@ export function RecapSlideshow({ recap, slides, onClose }: Props) {
 
       <div
         className={`eyz-recap__stage eyz-recap__stage--${dir > 0 ? "next" : "prev"}`}
-        style={{ "--eyz-recap-seconds": `${seconds}s`, "--eyz-recap-play": paused ? "paused" : "running", "--dir": dir } as React.CSSProperties}
+        style={{ "--eyz-recap-play": paused ? "paused" : "running", "--dir": dir } as React.CSSProperties}
       >
-        {/* Keyed by run: the slide that was in front keeps its element (and its slow zoom) while it leaves. */}
-        {from !== null && slides[from] && (
-          <SlideLayer
-            key={`slide-${run - 1}`}
-            slide={slides[from]}
-            n={from}
-            total={count}
-            labels={labels}
-            leaving
-            onLeft={() => dispatch({ type: "settle", run })}
-          />
+        {/* The picture itself, blurred, as a glow behind everything; the new one fades in over the one before. */}
+        {trail[0] && slides[trail[0].index] && (
+          <img key={`glow-${trail[0].run}`} className="eyz-recap__glow" src={slides[trail[0].index].imageUrl} alt="" aria-hidden="true" />
         )}
-        <SlideLayer key={`slide-${run}`} slide={slide} n={index} total={count} labels={labels} />
+        <img key={`glow-${run}`} className="eyz-recap__glow eyz-recap__glow--new" src={slide.imageUrl} alt="" aria-hidden="true" />
+
+        {/* Keyed by step: a photo keeps its element as it moves back in the stack, so it moves there smoothly. */}
+        <div className="eyz-recap__stack">
+          {[...trail].reverse().map((shown) =>
+            slides[shown.index] ? (
+              <PhotoCard
+                key={`card-${shown.run}`}
+                slide={slides[shown.index]}
+                place={trail.indexOf(shown) === 0 ? "behind" : trail.indexOf(shown) === 1 ? "further" : "gone"}
+              />
+            ) : null,
+          )}
+          <PhotoCard key={`card-${run}`} slide={slide} place="front" />
+        </div>
+
+        <div key={`copy-${run}`} className="eyz-recap__copy" aria-live="polite" aria-atomic="true">
+          <span className="eyz-recap__count">{labels.slideOf(index + 1, count)}</span>
+          {slide.title && <h2 className="eyz-recap__slide-title">{slide.title}</h2>}
+          {slide.body && <p className="eyz-recap__body">{slide.body}</p>}
+        </div>
       </div>
 
       <footer className="eyz-recap__nav">
@@ -192,56 +204,25 @@ export function RecapSlideshow({ recap, slides, onClose }: Props) {
   );
 }
 
-type LayerProps = {
+type CardProps = {
   slide: Recap["slides"][number];
-  n: number;
-  total: number;
-  labels: ReturnType<typeof recapLabels>;
-  leaving?: boolean;
-  onLeft?: () => void;
+  /** Where it is in the stack: on top, just behind it, further back, or fading out. */
+  place: "front" | "behind" | "further" | "gone";
 };
 
-/** The copies of a picture that trail behind it while it moves, fainter the further back. */
-const ECHOES = [1, 2, 3];
-
-const pad = (value: number) => String(value).padStart(2, "0");
-
 /**
- * One slide: its picture filling the slideshow with the slide number, title and text over it. While it shows, picture
- * and text drift slowly the way the slideshow travels; when it ends they shoot out fast and the next slide comes in.
- * Faint copies of the picture (echoes) trail it while it comes in or leaves, like a motion smear.
+ * One photo of the stack. It lands from the side the slideshow travels, tilted, then floats gently for as long as its
+ * slide lasts. When the next one lands on it, it moves back in the stack (tilted the other way, darker), then further
+ * back, then fades out. The landing and the float are on inner elements, so moving back never interrupts them.
  */
-function SlideLayer({ slide, n, total, labels, leaving, onLeft }: LayerProps) {
+function PhotoCard({ slide, place }: CardProps) {
+  const seconds = slide.end > slide.start ? slide.end - slide.start : FALLBACK_SECONDS;
   return (
-    <div
-      className={`eyz-recap__layer eyz-recap__layer--${leaving ? "leaving" : "entering"}`}
-      aria-hidden={leaving || undefined}
-      aria-live={leaving ? undefined : "polite"}
-      aria-atomic={leaving ? undefined : true}
-      onAnimationEnd={leaving ? (e) => { if (e.target === e.currentTarget) onLeft?.(); } : undefined}
-    >
-      <div className="eyz-recap__picture">
-        <div className="eyz-recap__zoom">
+    <div className={`eyz-recap__card eyz-recap__card--${place}`} aria-hidden="true" style={{ "--card-seconds": `${seconds}s` } as React.CSSProperties}>
+      <div className="eyz-recap__card-land">
+        <div className="eyz-recap__card-float">
           <img className="eyz-recap__image" src={slide.imageUrl} alt="" draggable={false} />
-          {ECHOES.map((k) => (
-            <img
-              key={k}
-              className="eyz-recap__image eyz-recap__echo"
-              style={{ "--k": k } as React.CSSProperties}
-              src={slide.imageUrl}
-              alt=""
-              draggable={false}
-            />
-          ))}
         </div>
-      </div>
-      <div className="eyz-recap__text">
-        <span className="eyz-recap__count" aria-label={labels.slideOf(n + 1, total)}>
-          <span className="eyz-recap__count-now">{pad(n + 1)}</span>
-          <span className="eyz-recap__count-total">{pad(total)}</span>
-        </span>
-        {slide.title && <h2 className="eyz-recap__slide-title">{slide.title}</h2>}
-        {slide.body && <p className="eyz-recap__body">{slide.body}</p>}
       </div>
     </div>
   );
