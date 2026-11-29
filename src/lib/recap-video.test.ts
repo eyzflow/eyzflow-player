@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recapAudioSwitch, recapPlaysVideo, recapVideoMoment } from "./recap-video";
+import { episodeMoment, recapAudioSwitch, recapHasEpisodeMoments, recapPlaysVideo, recapVideoMoment } from "./recap-video";
 
 describe("recapVideoMoment", () => {
   it("plays from the slide's moment for its length and a second more", () => {
@@ -30,6 +30,29 @@ describe("recapPlaysVideo", () => {
     expect(recapPlaysVideo({ ...base, season: true })).toBe(false);
     expect(recapPlaysVideo({ ...base, ads: true })).toBe(false);
     expect(recapPlaysVideo({ ...base, reducedMotion: true })).toBe(false);
+  });
+});
+
+describe("season recaps with their episodes' moments (EYF-542)", () => {
+  const base = { media: "video" as const, season: true, ads: false, reducedMotion: false };
+  const E1 = "7d28c865-fe2a-4585-bd02-594738042eb8";
+
+  it("plays a season recap only when its slides name their episodes", () => {
+    expect(recapPlaysVideo({ ...base, episodeMoments: true })).toBe(true);
+    expect(recapPlaysVideo({ ...base, episodeMoments: false })).toBe(false);
+    expect(recapPlaysVideo({ ...base, episodeMoments: true, ads: true })).toBe(false);
+    expect(recapPlaysVideo({ ...base, episodeMoments: true, media: "image" })).toBe(false);
+  });
+
+  it("finds episode moments only on slides with their own moment and a stream", () => {
+    expect(recapHasEpisodeMoments([{ ownMoment: true, stream: E1 }])).toBe(true);
+    expect(recapHasEpisodeMoments([{ ownMoment: false, stream: E1 }, { ownMoment: true, stream: null }])).toBe(false);
+  });
+
+  it("plays a slide's moment in its episode, not limited by the viewer's position", () => {
+    expect(episodeMoment({ at: 2400, ownMoment: true, stream: E1 }, 8)).toEqual({ from: 2400, until: 2409, stream: E1 });
+    expect(episodeMoment({ at: 2400, ownMoment: true, stream: null }, 8)).toBeNull();
+    expect(episodeMoment({ at: 0, ownMoment: false, stream: E1 }, 8)).toBeNull();
   });
 });
 

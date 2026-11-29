@@ -23,18 +23,18 @@ export type RecapVideoControl = {
 };
 
 /** The front photo's landing (`eyz-recap-land`): the video fades in only after it, onto the photo at rest. */
-const LAND_MS = 850;
+export const LAND_MS = 850;
 /** Closing waits at most this long for the film to be back where the viewer was, before it plays on anyway. */
 const RETURN_TIMEOUT_MS = 4000;
 /** With sound on, the film plays this loud under the recap: atmosphere under the text, not the scene's dialogue up front. */
 export const RECAP_SOUND_VOLUME = 0.3;
 /** A moment's sound fades in over this long once it shows, and out over the last `FADE_OUT_SECONDS` of it. */
-const FADE_IN_MS = 600;
-const FADE_OUT_SECONDS = 0.6;
+export const FADE_IN_MS = 600;
+export const FADE_OUT_SECONDS = 0.6;
 const SOUND_KEY = "eyzflow-recap-sound";
 
 /** The viewer's own choice on this device, or null when they never toggled it (the player's default applies). */
-function readSound(): boolean | null {
+export function readSound(): boolean | null {
   try {
     const stored = typeof localStorage !== "undefined" ? localStorage.getItem(SOUND_KEY) : null;
     return stored === "on" ? true : stored === "off" ? false : null;
@@ -43,7 +43,7 @@ function readSound(): boolean | null {
   }
 }
 
-function writeSound(on: boolean): void {
+export function writeSound(on: boolean): void {
   try {
     localStorage.setItem(SOUND_KEY, on ? "on" : "off");
   } catch {
@@ -52,7 +52,7 @@ function writeSound(on: boolean): void {
 }
 
 /** The landed photo's tilt, then its slow drift (`eyz-recap-float`), in the direction the slideshow travels. */
-function floatKeyframes(dir: 1 | -1): Keyframe[] {
+export function floatKeyframes(dir: 1 | -1): Keyframe[] {
   const rest = `translate(${dir}%, -1%) rotate(${2 * dir}deg)`;
   return [{ transform: rest }, { transform: `${rest} translate(-2.6%, 2.5%) rotate(-2.5deg)` }];
 }

@@ -24,8 +24,9 @@ import { completedRatio, eyzflowWatchHistoryStore, WatchProgressRecorder, type W
 import { condenseRecapSlides, loadRecap, recapLabels, recapLanguages, slidesUpTo, type Recap } from "../lib/recap";
 import { isLongBreak, RECAP_PROMINENT_SECONDS, recapOffer } from "../lib/recap-offer";
 import { RecapSlideshow } from "./RecapSlideshow";
-import { recapPlaysVideo } from "../lib/recap-video";
+import { recapHasEpisodeMoments, recapPlaysVideo } from "../lib/recap-video";
 import { useRecapVideo } from "./use-recap-video";
+import { useEpisodeRecapVideo } from "./use-episode-recap-video";
 
 function mergeConfig(
   base: PlayerConfig,
@@ -156,8 +157,8 @@ export type EYZFlowPlayerProps = {
   /**
    * The recap plays each slide's moment of the film on its photo instead of the still: from the main stream, muted,
    * fading in over the still once it plays, never past the viewer's position. Overrides the config's
-   * `features.recapVideo` (default off). Film recaps only: a season recap, a stream with ads, or a viewer who asked for
-   * reduced motion gets stills.
+   * `features.recapVideo` (default off). A season recap plays its slides' moments from the episodes they name (`&s=`,
+   * EYF-542); a stream with ads, or a viewer who asked for reduced motion gets stills.
    */
   recapVideo?: boolean;
   /**
@@ -564,7 +565,7 @@ export function EYZFlowPlayer({
   }, [seasonUrl, playingStreamId]);
   const season = seasonUrl && seasonData?.url === seasonUrl ? seasonData.recap : null;
 
-  const [recapOpen, setRecapOpen] = useState<{ streamId: string; recap: Recap; slides: Recap["slides"]; video: boolean } | null>(null);
+  const [recapOpen, setRecapOpen] = useState<{ streamId: string; recap: Recap; slides: Recap["slides"]; video: boolean; episodes: boolean } | null>(null);
   // The film's own moments on the recap's photos: the <video> is laid over the front photo (see use-recap-video.ts).
   // The moments play in the app's audio language.
   const { selectAudio, currentAudio } = shaka;
@@ -577,6 +578,12 @@ export function EYZFlowPlayer({
     audio: recapAudio,
   });
   const { begin: beginRecapVideo, end: endRecapVideo } = recapVideo;
+  // A season recap's moments are earlier episodes': they play on a second player from those episodes' streams (EYF-542).
+  const episodeVideo = useEpisodeRecapVideo({
+    drm: resolved.isProtected && drmAuthorizationKey ? { authorizationKey: drmAuthorizationKey, parameters: drmParameters } : null,
+    defaultSound: recapSoundProp ?? config.features.recapSound === true,
+  });
+  const { begin: beginEpisodeVideo, end: endEpisodeVideo, videoRef: episodeVideoRef, frame: episodeFrame, showing: episodeShowing, control: episodeControl } = episodeVideo;
   const adsOn = !!(config.features.ads && config.ads?.adTagUrl.trim());
   const openedRecap = recapOpen?.streamId === playingStreamId ? recapOpen : null;
   const recapShownSlides = openedRecap?.slides ?? null;
@@ -723,22 +730,25 @@ export function EYZFlowPlayer({
       const slides = condenseRecapSlides(chosen.slides, position);
       if (slides.length === 0) return;
       pause();
+      const episodes = which === "season" && recapHasEpisodeMoments(slides);
       const video = recapPlaysVideo({
         media: (recapVideoProp ?? config.features.recapVideo) ? "video" : "image",
         season: which === "season",
+        episodeMoments: episodes,
         ads: adsOn,
         reducedMotion: typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
       });
-      if (video) beginRecapVideo(position);
-      setRecapOpen({ streamId: playingStreamId, recap: chosen, slides, video });
+      if (video && episodes) beginEpisodeVideo();
+      else if (video) beginRecapVideo(position);
+      setRecapOpen({ streamId: playingStreamId, recap: chosen, slides, video, episodes: video && episodes });
       recapCallbacks.current.onRecapOpen?.({ language: chosen.language, title: chosen.title, slides: slides.length });
     },
-    [recap, season, videoRef, currentTime, pause, playingStreamId, recapVideoProp, config.features.recapVideo, adsOn, beginRecapVideo],
+    [recap, season, videoRef, currentTime, pause, playingStreamId, recapVideoProp, config.features.recapVideo, adsOn, beginRecapVideo, beginEpisodeVideo],
   );
   const closeRecap = useCallback(async () => {
     setRecapOpen(null);
-    // The film goes back to where the viewer was before it plays on.
-    await endRecapVideo();
+    // The film goes back to where the viewer was before it plays on; an earlier episode's player goes away.
+    await Promise.all([endRecapVideo(), endEpisodeVideo()]);
     play();
     recapCallbacks.current.onRecapClose?.();
     // Focus goes back to the Recap button (or the player) for the keyboard.
@@ -747,12 +757,15 @@ export function EYZFlowPlayer({
       const button = container?.querySelector<HTMLButtonElement>(".eyz-recap-offer, .eyz-btn--recap");
       (button ?? container)?.focus({ preventScroll: true });
     });
-  }, [play, endRecapVideo]);
+  }, [play, endRecapVideo, endEpisodeVideo]);
 
   // A recap that goes away without closing (another stream loads) lets playback report again where it is.
   useEffect(() => {
-    if (!openedRecap) void endRecapVideo({ restore: false });
-  }, [openedRecap, endRecapVideo]);
+    if (!openedRecap) {
+      void endRecapVideo({ restore: false });
+      void endEpisodeVideo();
+    }
+  }, [openedRecap, endRecapVideo, endEpisodeVideo]);
 
   // The app asked for the recap on start: open it once the film stands at its start position (its first time update)
   // and the recap has loaded. A recap that loads after the first seconds of playback no longer interrupts.
@@ -790,13 +803,14 @@ export function EYZFlowPlayer({
 
   // Apply theme as CSS custom properties
   const { theme } = config;
+  const recapFrame = openedRecap?.episodes ? episodeFrame : recapVideo.frame;
   const cssVars = {
     ...(cornerSize && { "--eyz-corner-width": `${cornerSize.width}px`, "--eyz-corner-height": `${cornerSize.height}px` }),
-    ...(recapVideo.frame && {
-      "--eyz-recap-video-left": `${recapVideo.frame.left}px`,
-      "--eyz-recap-video-top": `${recapVideo.frame.top}px`,
-      "--eyz-recap-video-width": `${recapVideo.frame.width}px`,
-      "--eyz-recap-video-height": `${recapVideo.frame.height}px`,
+    ...(recapFrame && {
+      "--eyz-recap-video-left": `${recapFrame.left}px`,
+      "--eyz-recap-video-top": `${recapFrame.top}px`,
+      "--eyz-recap-video-width": `${recapFrame.width}px`,
+      "--eyz-recap-video-height": `${recapFrame.height}px`,
     }),
     "--eyz-accent": theme.accentColor,
     "--eyz-accent-hover": adjustAccent(theme.accentColor),
@@ -839,6 +853,15 @@ export function EYZFlowPlayer({
         onClick={shrunk ? dismissMoment : undefined}
         title={shrunk ? endScreenBackLabel : undefined}
       />
+      {openedRecap?.episodes && (
+        <video
+          ref={episodeVideoRef}
+          className={`eyz-recap-episode-video${episodeFrame ? " eyz-recap-episode-video--placed" : ""}${episodeFrame && episodeShowing ? " eyz-recap-episode-video--showing" : ""}`}
+          playsInline
+          muted
+          aria-hidden="true"
+        />
+      )}
       {controlsActive && (
         <div
           className="eyz-click-layer"
@@ -931,7 +954,7 @@ export function EYZFlowPlayer({
           recap={openedRecap.recap}
           slides={openedRecap.slides}
           onClose={() => void closeRecap()}
-          video={openedRecap.video ? recapVideo.control : undefined}
+          video={openedRecap.video ? (openedRecap.episodes ? episodeControl : recapVideo.control) : undefined}
         />
       )}
       {resolved.controls && shaka.state !== "error" && !shaka.adPlaying && !recapShownSlides && (
