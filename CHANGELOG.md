@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.2
+
+- Recap video moments play in `preferredAudioLanguage` when the stream has it (EYF-539), as on iOS and Flutter; the
+  viewer's own audio comes back when the recap closes.
+
 ## 0.13.1
 
 - The prominent Recap button after a long break now says "Catch up" in English instead of "Catch up on the story",

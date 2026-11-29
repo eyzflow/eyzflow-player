@@ -1,6 +1,6 @@
 {
   "name": "eyzflow-player",
-  "version": "0.13.1",
+  "version": "0.13.2",
   "type": "module",
   "description": "EYZFlow video player — Shaka-powered, DRM-enabled, custom branded",
   "main": "./src/index.ts",

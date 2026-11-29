@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { recapVideoMoment } from "../lib/recap-video";
+import { recapAudioSwitch, recapVideoMoment } from "../lib/recap-video";
+import type { AudioOption } from "../lib/media-tracks";
 import { RECAP_VIDEO_MAX_HEIGHT, segmentKey, warmSegments, type SegmentRequest } from "../lib/recap-preload";
 import type { RecapSlide } from "../lib/recap";
 
@@ -68,8 +69,15 @@ export function useRecapVideo(options: {
   segmentsAt: (time: number) => Promise<SegmentRequest[]>;
   /** Sound under the moments when the viewer never chose (the `recapSound` prop or `features.recapSound`). */
   defaultSound: boolean;
+  /**
+   * The film's audio: the moments play in `language` (the `preferredAudioLanguage` prop) when the stream has it, and
+   * the viewer's own audio comes back with `end`.
+   */
+  audio?: { language?: string; current: () => { options: AudioOption[]; active: AudioOption | null }; select: (option: AudioOption) => void };
 }) {
-  const { videoRef, hold, capHeight, segmentsAt, defaultSound } = options;
+  const { videoRef, hold, capHeight, segmentsAt, defaultSound, audio } = options;
+  // The viewer's audio while the moments play in the app's audio language.
+  const savedAudio = useRef<AudioOption | null>(null);
   // Segments already preloaded in this recap, and the preloads still running (stopped on close).
   const warmed = useRef(new Set<string>());
   const preloads = useRef<AbortController | null>(null);
@@ -131,11 +139,19 @@ export function useRecapVideo(options: {
       paused.current = false;
       hold(true);
       capHeight(RECAP_VIDEO_MAX_HEIGHT);
+      if (audio) {
+        const { options: audioOptions, active } = audio.current();
+        const change = recapAudioSwitch(audioOptions, active, audio.language);
+        if (change) {
+          savedAudio.current = change.back;
+          audio.select(change.to);
+        }
+      }
       silence();
       warmed.current.clear();
       preloads.current = new AbortController();
     },
-    [videoRef, hold, capHeight, silence, defaultSound],
+    [videoRef, hold, capHeight, silence, defaultSound, audio],
   );
 
   /** Fetches the first seconds of `from` into the HTTP cache, so the seek there is answered from it. */
@@ -280,6 +296,10 @@ export function useRecapVideo(options: {
     setShowing(false);
     if (!video || !back) return;
     capHeight(null);
+    const audioBack = savedAudio.current;
+    savedAudio.current = null;
+    // Another stream in the video's place has its own audio.
+    if (audioBack && options.restore !== false) audio?.select(audioBack);
     silence();
     video.volume = back.volume;
     video.muted = back.muted;
@@ -301,7 +321,7 @@ export function useRecapVideo(options: {
       });
     }
     hold(false);
-  }, [videoRef, hold, capHeight, silence]);
+  }, [videoRef, hold, capHeight, silence, audio]);
 
   const control = useMemo<RecapVideoControl>(() => ({ show, setPaused, sound, setSound }), [show, setPaused, sound, setSound]);
   return { frame, showing, begin, end, control };

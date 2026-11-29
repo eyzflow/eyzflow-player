@@ -1,3 +1,5 @@
+import type { AudioOption } from "./media-tracks";
+import { matchesLanguage } from "./playback-preferences";
 import type { RecapSlide } from "./recap";
 
 /**
@@ -40,4 +42,18 @@ export function recapVideoMoment(
  */
 export function recapPlaysVideo(input: { media: RecapMedia; season: boolean; ads: boolean; reducedMotion: boolean }): boolean {
   return input.media === "video" && !input.season && !input.ads && !input.reducedMotion;
+}
+
+/**
+ * The audio the recap's moments play in: the app's audio language (`preferredAudioLanguage`) when the stream has it and
+ * it is not already playing, with the viewer's own audio to switch back to when the recap closes. Null: nothing to switch.
+ */
+export function recapAudioSwitch(
+  options: AudioOption[],
+  active: AudioOption | null,
+  language: string | null | undefined,
+): { to: AudioOption; back: AudioOption } | null {
+  if (!language || !active || matchesLanguage(active.language, language)) return null;
+  const to = options.find((o) => matchesLanguage(o.language, language));
+  return to ? { to, back: active } : null;
 }
