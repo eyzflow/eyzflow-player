@@ -246,8 +246,12 @@ of an episode, a Recap button also shows over the video for a short while, shape
     default. The moments play in `preferredAudioLanguage` when the stream has it, whatever the viewer switched to.
     Closing puts the film back where the viewer was, with its own volume and audio language. While the
   recap plays, nothing counts as watching: no watch progress, analytics, royalty seconds, signals or `onTimeUpdate`.
-  Stills stay for a season recap (its moments are other episodes'), a slide without its own `#t`, a stream with ads,
-  and `prefers-reduced-motion`.
+  Stills stay for a slide without its own `#t`, a stream with ads, and `prefers-reduced-motion`.
+  - **Season recap:** a season recap's slide that names its episode (`#t=252.5&s=<stream id>`, written by the backend
+    since EYF-542) plays that episode's moment, from a second, muted player that loads the episode's stream: its
+    licence is asked with `drmAuthorizationKey`, at most 720p, with no playback session, analytics, watch progress or
+    royalties. A slide whose episode does not play (no licence for this viewer, an error, no frame within 5 s) keeps
+    its still and the recap goes on. Season recaps written before EYF-542 name no episode and show stills.
 - **Language:** `preferredSubtitleLanguage`, then `preferredAudioLanguage` (pass the language the viewer picked in your
   app), then the browser's languages, else the first one listed. The recap's buttons and texts follow the recap's own
   language.

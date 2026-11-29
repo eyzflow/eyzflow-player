@@ -1608,6 +1608,32 @@
   transition: opacity 0.9s ease;
 }
 
+/* A season recap's moment of an earlier episode (EYF-542): its own <video>, placed like the film's above. */
+.eyz-recap-episode-video {
+  position: absolute;
+  display: none;
+  background: #000;
+}
+
+.eyz-recap-episode-video--placed {
+  display: block;
+  z-index: 26;
+  top: var(--eyz-recap-video-top);
+  left: var(--eyz-recap-video-left);
+  width: var(--eyz-recap-video-width);
+  height: var(--eyz-recap-video-height);
+  object-fit: cover;
+  border-radius: calc(var(--eyz-border-radius, 10px) * 0.5);
+  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.eyz-recap-episode-video--showing {
+  opacity: 1;
+  transition: opacity 0.9s ease;
+}
+
 /* Narrow players: the image over the text. */
 @container eyz-player (max-width: 640px) {
   .eyz-recap {

@@ -36,12 +36,29 @@ export function recapVideoMoment(
 }
 
 /**
- * Whether this recap may play moments of the film: asked for, about this film (a season recap's moments are other
- * episodes'), not with ads (an ad SDK watching the playhead could start a break), and not when the viewer asked for
- * reduced motion.
+ * Whether this recap may play moments of the film: asked for, not with ads (an ad SDK watching the playhead could
+ * start a break), and not when the viewer asked for reduced motion. A season recap plays only when its slides name the
+ * episodes their moments are in (`episodeMoments`, EYF-542); older season recaps keep their stills.
  */
-export function recapPlaysVideo(input: { media: RecapMedia; season: boolean; ads: boolean; reducedMotion: boolean }): boolean {
-  return input.media === "video" && !input.season && !input.ads && !input.reducedMotion;
+export function recapPlaysVideo(input: { media: RecapMedia; season: boolean; episodeMoments?: boolean; ads: boolean; reducedMotion: boolean }): boolean {
+  if (input.season && !input.episodeMoments) return false;
+  return input.media === "video" && !input.ads && !input.reducedMotion;
+}
+
+/** Whether a season recap's slides name the episodes their moments are in, so they can be played (`&s=` with `#t`). */
+export function recapHasEpisodeMoments(slides: Pick<RecapSlide, "stream" | "ownMoment">[]): boolean {
+  return slides.some((slide) => slide.ownMoment && !!slide.stream);
+}
+
+/**
+ * The part of an earlier episode a season recap's slide plays: its moment in that episode, for as long as the slide
+ * shows and a second more. The viewer's position does not limit it (it is another episode, already watched). Null
+ * keeps the still: no episode named, or no moment of its own.
+ */
+export function episodeMoment(slide: Pick<RecapSlide, "at" | "ownMoment" | "stream">, slideSeconds: number): (RecapVideoMoment & { stream: string }) | null {
+  if (!slide.stream) return null;
+  const moment = recapVideoMoment(slide, slideSeconds, Number.POSITIVE_INFINITY);
+  return moment ? { ...moment, stream: slide.stream } : null;
 }
 
 /**
