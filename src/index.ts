@@ -27,3 +27,5 @@ export { loadRecap, parseRecapVtt } from "./lib/recap";
 export { findRecapOffer, recapBeforePlay } from "./lib/recap-before-play";
 export type { FindRecapOfferOptions, RecapBeforePlayInput, RecapOfferBeforePlay } from "./lib/recap-before-play";
 export type { Recap, RecapDocument, RecapIndex, RecapIndexEntry, RecapSlide } from "./lib/recap";
+export { loadSeriesEpisodes } from "./lib/episodes";
+export type { EpisodeChangeContext, EpisodeItem } from "./lib/episodes";

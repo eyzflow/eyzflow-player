@@ -52,6 +52,8 @@ export function Watch() {
 | `onLimitReached` | `(limit: PlaybackLimitError) => void` | A stream or device limit was reached, or the viewer was signed out on this device. |
 | `onSignal` | `(signal: StreamSignal \| null) => void` | Playback entered an intro, recap or credits signal, or left one (`null`). See [Skip intro, recap and credits](#skip-intro-recap-and-credits). |
 | `endScreen` | `EndScreenOptions` | A Netflix-style end screen with "Up next" and a row of films you pass. See [End screen](#end-screen). |
+| `episodes` | `EpisodeItem[] \| false` | The series' episodes for the Next episode button, the Episodes panel and "Up next". Left out, the player finds them from `catalogueId` and `storefrontId`; `false` turns them off. See [Episodes](#episodes). |
+| `onEpisodeChange` | `(episode, { source, preventDefault }) => void` | The viewer picked another episode. Without `preventDefault()` it plays in place. See [Episodes](#episodes). |
 | `renderOverlay` | `(context: SignalOverlayContext) => ReactNode` | Your own UI over the player at a signal or after the end, e.g. similar films at the closing credits. See [Overlay](#overlay-at-the-credits). |
 | `startTime` | `number` | Where `streamId` starts, in seconds, e.g. to resume. A film the end screen picks starts at the beginning. |
 | `preferredAudioLanguage` | `string` | Audio language to start in when the stream has it (`"de"`, `"fr-BE"`, `"deu"` all match German). |
@@ -154,6 +156,30 @@ most 120) and one session id per playback; seconds a report could not deliver go
 
 Leave `offerId` out for trailers. A film the end screen picks reports nothing, since its offer is not known. An app
 that reports these events itself should stop doing so once it passes `offerId`, or the seconds are counted twice.
+
+## Episodes
+
+On an episode, the player lets the viewer move through the series, as streaming services do:
+
+- **Next episode:** a button in the control bar (beside the Recap and subtitles buttons). Pointing at it shows the next
+  episode: "S1 E4", its title, picture and a line of its story. Shift+N plays it, Shift+P the one before.
+- **Episodes:** a button that opens a panel over the right of the player while the film plays on: the seasons as tabs,
+  each episode with its picture, number, length, the viewer's progress and its story, the one playing marked. Esc, the
+  close button or a click beside it closes it.
+- **Up next:** at the closing credits, the end screen offers the next episode with its countdown when the app passes no
+  `endScreen.nextUp` (the end screen's other settings apply). The last episode has none.
+- **Where the episodes come from:** with `catalogueId` (the episode) and `storefrontId`, the player reads the episode's
+  series from the content API (`catalogues/:id`), then all its episodes (`catalogues/:series/hierarchy?content_type=3`):
+  each one's full film, picture, text in `preferredSubtitleLanguage` / `preferredAudioLanguage`, length, and with the
+  viewer's token (`drmAuthorizationKey`) their watch progress. Or pass `episodes` yourself:
+  `{ catalogueId, streamId, offerId?, season, episode, title, description?, image?, duration? (seconds), progressSeconds?, completed?, seasonRecaps?, data? }`.
+  `episodes={false}` turns it all off. A film, or a player without `catalogueId`, shows nothing.
+- **Switching:** the picked episode plays in place, from the viewer's saved position (from the start when finished),
+  as if the app had passed its `streamId`, `catalogueId` and `offerId`: watch progress and royalties go to it, its own
+  recap and its season recap ("Previously") are offered. `onEpisodeChange(episode, { source, preventDefault })` hears
+  it first (`source`: `next`, `previous`, `panel`, `upNext`): update your URL there, or call `preventDefault()` and
+  handle it yourself (e.g. an episode the viewer still has to buy). When you then pass another `streamId`, yours wins.
+- Texts in English, German, French and Dutch.
 
 ## End screen
 
