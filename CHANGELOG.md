@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.13.1
 
 - The prominent Recap button after a long break now says "Catch up" in English instead of "Catch up on the story",
   the same on every EYZFlow player (Apple TV cut the longer text short). German, French and Dutch are unchanged.
