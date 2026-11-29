@@ -195,7 +195,7 @@ of an episode, a Recap button also shows over the video for a short while, shape
   | Film not started, or less than 5 minutes in | No | No |
   | 5 minutes in, with at least 2 slides up to there | Yes | No |
   | Resuming there (`startTime`), first 20 seconds | Yes | Yes ("Recap") |
-  | Resuming 3 or more days after `lastWatchedAt`, first 20 seconds | Yes | Yes, prominently ("Catch up on the story") |
+  | Resuming 3 or more days after `lastWatchedAt`, first 20 seconds | Yes | Yes, prominently ("Catch up") |
   | Start of an episode with a `seasonRecap` (first 5 minutes) | Yes ("Previously") | First 20 seconds, prominently |
   | Film finished (the end, the end screen) | No | No |
   | No recap for the stream, during an ad, while casting | No | No |
@@ -265,7 +265,7 @@ const offer = await findRecapOffer({
   lastWatchedAt: progress.last_watched_at,
   preferredSubtitleLanguage: locale, // the same languages the player gets
 });
-// null: no button. { prominent, slides, language, title }: show "Recap" ("Catch up on the story" when prominent).
+// null: no button. { prominent, slides, language, title }: show "Recap" ("Catch up" when prominent).
 ```
 
 The button opens your player page with `openRecapOnStart`: the player starts at `startTime` with the recap open,

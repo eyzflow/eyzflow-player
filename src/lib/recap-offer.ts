@@ -50,7 +50,7 @@ export type RecapOfferInput = {
 
 /**
  * Which recap is offered now; `button`: the Recap button over the video shows too, `prominent`: in the accent colour
- * ("Catch up on the story", "Previously"). Null: no recap is offered, not even in the control bar.
+ * ("Catch up", "Previously"). Null: no recap is offered, not even in the control bar.
  */
 export type RecapOffer = { recap: "film" | "season"; button: boolean; prominent: boolean } | null;
 

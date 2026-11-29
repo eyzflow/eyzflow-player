@@ -288,7 +288,7 @@ const LABELS: Record<string, Labels> = {
   en: {
     recap: "Recap",
     openRecap: "Recap: the story so far",
-    catchUp: "Catch up on the story",
+    catchUp: "Catch up",
     previously: "Previously",
     previous: "Back",
     next: "Next",

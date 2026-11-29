@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The prominent Recap button after a long break now says "Catch up" in English instead of "Catch up on the story",
+  the same on every EYZFlow player (Apple TV cut the longer text short). German, French and Dutch are unchanged.
+
 ## 0.13.0
 
 - Recap with video (EYF-531): `recapVideo` / `features.recapVideo` play each slide's moment of the film from the main
