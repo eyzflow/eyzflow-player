@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.0
+
+- Episodes (EYF-557): on an episode, a Next episode button in the control bar (pointing at it shows the next episode)
+  and an Episodes panel with the series' seasons and episodes; the end screen's "Up next" takes the next episode when
+  the app passes none; Shift+N / Shift+P. The player finds the episodes itself from `catalogueId` and `storefrontId`,
+  or takes `episodes`; a picked episode plays in place after `onEpisodeChange`, which can prevent it.
+- Season recaps play their episodes' moments (EYF-542): with recap video on, a "Previously" slide that names its
+  episode (`&s=`) plays that episode's moment from a second, muted player; a slide that cannot play keeps its still.
+
 ## 0.13.2
 
 - Recap video moments play in `preferredAudioLanguage` when the stream has it (EYF-539), as on iOS and Flutter; the
