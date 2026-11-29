@@ -39,6 +39,11 @@ export type RecapSlide = {
   ownMoment: boolean;
   /** How much the slide matters, 1–3 (3 = a turning point); null when the file gives none (older files). */
   priority: number | null;
+  /**
+   * The stream `at` is a moment of, when it is another one (`&s=`): a season recap's slide names its episode. Null for
+   * the recap's own stream.
+   */
+  stream: string | null;
   title: string;
   body: string;
 };
@@ -73,21 +78,23 @@ export function parseTimestamp(value: string): number {
 }
 
 /**
- * The image path, its `#t` film time and its `&p` priority (each null without one). `#t=754` and `#t=754,760` both
- * give 754; `p` counts only as 1, 2 or 3.
+ * The image path, its `#t` film time, its `&p` priority and its `&s` stream (each null without one). `#t=754` and
+ * `#t=754,760` both give 754; `p` counts only as 1, 2 or 3; `s` only as a stream id.
  */
-export function splitImageRef(ref: string): { image: string; at: number | null; priority: number | null } {
+export function splitImageRef(ref: string): { image: string; at: number | null; priority: number | null; stream: string | null } {
   const hash = ref.indexOf("#");
-  if (hash < 0) return { image: ref, at: null, priority: null };
+  if (hash < 0) return { image: ref, at: null, priority: null, stream: null };
   const image = ref.slice(0, hash);
   const fragment = ref.slice(hash + 1);
   const p = /(?:^|&)p=([1-3])(?:&|$)/.exec(fragment);
   const priority = p ? Number(p[1]) : null;
+  const s = /(?:^|&)s=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:&|$)/i.exec(fragment);
+  const stream = s ? s[1].toLowerCase() : null;
   const t = /(?:^|&)t=(?:npt:)?([^,&]+)/.exec(fragment);
-  if (!t) return { image, at: null, priority };
+  if (!t) return { image, at: null, priority, stream };
   const raw = t[1];
   const at = raw.includes(":") ? parseTimestamp(raw) : Number(raw);
-  return { image, at: Number.isFinite(at) && at >= 0 ? at : null, priority };
+  return { image, at: Number.isFinite(at) && at >= 0 ? at : null, priority, stream };
 }
 
 /**
@@ -130,7 +137,7 @@ export function parseRecapVtt(text: string): RecapDocument {
 
     const payload = lines.slice(timing + 1).map((line) => line.trim());
     if (!payload[0]) continue;
-    const { image, at, priority } = splitImageRef(payload[0]);
+    const { image, at, priority, stream } = splitImageRef(payload[0]);
     if (!image) continue;
     if (at !== null) lastAt = at;
     doc.slides.push({
@@ -140,6 +147,7 @@ export function parseRecapVtt(text: string): RecapDocument {
       at: at ?? lastAt,
       ownMoment: at !== null,
       priority,
+      stream: at !== null ? stream : null,
       title: payload[1] ?? "",
       body: payload.slice(2).filter(Boolean).join("\n"),
     });

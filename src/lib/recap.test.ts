@@ -35,6 +35,7 @@ describe("parseRecapVtt", () => {
       at: 60,
       ownMoment: true,
       priority: null,
+      stream: null,
       title: "Der See",
       body: "Alex und Margot verbringen einen Sommerabend am See, wie jedes Jahr seit ihrer Kindheit.",
     });
@@ -57,7 +58,7 @@ describe("parseRecapVtt", () => {
     const text = "\uFEFFWEBVTT\r\n\r\nNOTE language: fr\r\n\r\n00:01.000 --> 00:06.500 line:90%\r\nimg/1.png#t=12.5\r\nTitre\r\nTexte\r\n";
     const doc = parseRecapVtt(text);
     expect(doc.language).toBe("fr");
-    expect(doc.slides).toEqual([{ start: 1, end: 6.5, image: "img/1.png", at: 12.5, ownMoment: true, priority: null, title: "Titre", body: "Texte" }]);
+    expect(doc.slides).toEqual([{ start: 1, end: 6.5, image: "img/1.png", at: 12.5, ownMoment: true, priority: null, stream: null, title: "Titre", body: "Texte" }]);
   });
 
   it("skips cues without an image line or with bad times, and reads nothing that isn't WebVTT", () => {
@@ -74,8 +75,8 @@ describe("the backend's sample package", () => {
     expect(en.language).toBe("en");
     expect(en.title).toBe("Sample");
     expect(en.slides).toEqual([
-      { start: 0, end: 5, image: "images/001.png", at: 754, ownMoment: true, priority: null, title: "The call", body: "An email changes everything." },
-      { start: 5, end: 10, image: "images/002.png", at: 1312, ownMoment: true, priority: null, title: "On the run", body: "The police are after him." },
+      { start: 0, end: 5, image: "images/001.png", at: 754, ownMoment: true, priority: null, stream: null, title: "The call", body: "An email changes everything." },
+      { start: 5, end: 10, image: "images/002.png", at: 1312, ownMoment: true, priority: null, stream: null, title: "On the run", body: "The police are after him." },
     ]);
     const de = parseRecapVtt(backendDe);
     expect(de.language).toBe("de");
@@ -91,20 +92,20 @@ describe("helpers", () => {
   });
 
   it("splits the image from #t", () => {
-    expect(splitImageRef("images/001.jpg#t=754")).toEqual({ image: "images/001.jpg", at: 754, priority: null });
-    expect(splitImageRef("a.jpg#t=10,20")).toEqual({ image: "a.jpg", at: 10, priority: null });
-    expect(splitImageRef("a.jpg#t=00:01:00")).toEqual({ image: "a.jpg", at: 60, priority: null });
-    expect(splitImageRef("a.jpg#xywh=0,0,1,1")).toEqual({ image: "a.jpg", at: null, priority: null });
-    expect(splitImageRef("a.jpg")).toEqual({ image: "a.jpg", at: null, priority: null });
+    expect(splitImageRef("images/001.jpg#t=754")).toEqual({ image: "images/001.jpg", at: 754, priority: null, stream: null });
+    expect(splitImageRef("a.jpg#t=10,20")).toEqual({ image: "a.jpg", at: 10, priority: null, stream: null });
+    expect(splitImageRef("a.jpg#t=00:01:00")).toEqual({ image: "a.jpg", at: 60, priority: null, stream: null });
+    expect(splitImageRef("a.jpg#xywh=0,0,1,1")).toEqual({ image: "a.jpg", at: null, priority: null, stream: null });
+    expect(splitImageRef("a.jpg")).toEqual({ image: "a.jpg", at: null, priority: null, stream: null });
   });
 
   it("reads the &p priority next to #t, 1 to 3 only", () => {
-    expect(splitImageRef("images/007.jpg#t=3367&p=3")).toEqual({ image: "images/007.jpg", at: 3367, priority: 3 });
-    expect(splitImageRef("a.jpg#p=2&t=10")).toEqual({ image: "a.jpg", at: 10, priority: 2 });
-    expect(splitImageRef("a.jpg#t=10&p=1")).toEqual({ image: "a.jpg", at: 10, priority: 1 });
-    expect(splitImageRef("a.jpg#t=10&p=4")).toEqual({ image: "a.jpg", at: 10, priority: null });
-    expect(splitImageRef("a.jpg#t=10&p=")).toEqual({ image: "a.jpg", at: 10, priority: null });
-    expect(splitImageRef("a.jpg#p=3")).toEqual({ image: "a.jpg", at: null, priority: 3 });
+    expect(splitImageRef("images/007.jpg#t=3367&p=3")).toEqual({ image: "images/007.jpg", at: 3367, priority: 3, stream: null });
+    expect(splitImageRef("a.jpg#p=2&t=10")).toEqual({ image: "a.jpg", at: 10, priority: 2, stream: null });
+    expect(splitImageRef("a.jpg#t=10&p=1")).toEqual({ image: "a.jpg", at: 10, priority: 1, stream: null });
+    expect(splitImageRef("a.jpg#t=10&p=4")).toEqual({ image: "a.jpg", at: 10, priority: null, stream: null });
+    expect(splitImageRef("a.jpg#t=10&p=")).toEqual({ image: "a.jpg", at: 10, priority: null, stream: null });
+    expect(splitImageRef("a.jpg#p=3")).toEqual({ image: "a.jpg", at: null, priority: 3, stream: null });
   });
 
   it("builds the index URL from the stream id", () => {
@@ -260,5 +261,37 @@ describe("loadRecap", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(recap).toMatchObject({ language: "de", title: "Kein Sterbenswort" });
     expect(recap?.slides[0].imageUrl).toBe("https://other.test/x/images/001.jpg");
+  });
+});
+
+describe("a season recap's slides in their episodes (EYF-542)", () => {
+  it("reads `&s=` with the moment, and only a stream id", () => {
+    const doc = parseRecapVtt(
+      [
+        "WEBVTT",
+        "",
+        "1",
+        "00:00:00.000 --> 00:00:05.000",
+        "images/a.jpg#t=252.5&p=3&s=7D28C865-FE2A-4585-BD02-594738042EB8",
+        "Eins",
+        "",
+        "2",
+        "00:00:05.000 --> 00:00:10.000",
+        "images/b.jpg#p=2&s=7d28c865-fe2a-4585-bd02-594738042eb8",
+        "Zwei",
+        "",
+        "3",
+        "00:00:10.000 --> 00:00:15.000",
+        "images/c.jpg#t=12&s=nope",
+        "Drei",
+        "",
+      ].join("\n"),
+    );
+    expect(doc.slides.map((s) => [s.at, s.ownMoment, s.stream, s.priority])).toEqual([
+      [252.5, true, "7d28c865-fe2a-4585-bd02-594738042eb8", 3],
+      // No moment of its own: no stream either (it would play the slide before's).
+      [252.5, false, null, 2],
+      [12, true, null, null],
+    ]);
   });
 });
