@@ -16,6 +16,10 @@ import { Icon } from "./icons";
 type Props = {
   /** The Recap icon beside the other buttons, while a recap is offered (see recap-offer.ts); absent otherwise. */
   recap?: { label: string; onOpen: () => void };
+  /** The Next episode button, on an episode with one after it (EYF-557); pointing at it shows that episode. */
+  nextEpisode?: { label: string; badge: string; title: string; image?: string; description?: string; onPlay: () => void };
+  /** The Episodes button, on an episode of a series the player knows; opens the Episodes panel. */
+  episodes?: { label: string; onOpen: () => void };
   playing: boolean;
   currentTime: number;
   duration: number;
@@ -62,6 +66,8 @@ export function ControlBar({
   onMenuOpenChange,
   getThumbnail,
   recap,
+  nextEpisode,
+  episodes,
 }: Props) {
   return (
     <div className="eyz-controls">
@@ -73,6 +79,30 @@ export function ControlBar({
           <TimeDisplay currentTime={currentTime} duration={duration} />
         </div>
         <div className="eyz-controls-right">
+          {nextEpisode && (
+            <div className="eyz-next-episode">
+              <button type="button" className="eyz-btn eyz-btn--next-episode" onClick={nextEpisode.onPlay} aria-label={`${nextEpisode.label}: ${nextEpisode.badge} ${nextEpisode.title}`.trim()}>
+                <Icon name="skipNext" />
+              </button>
+              <div className="eyz-next-episode__card" aria-hidden="true">
+                <span className="eyz-next-episode__label">{nextEpisode.label}</span>
+                <div className="eyz-next-episode__body">
+                  {nextEpisode.image && <img className="eyz-next-episode__image" src={nextEpisode.image} alt="" loading="lazy" />}
+                  <div className="eyz-next-episode__text">
+                    <span className="eyz-next-episode__title">
+                      {nextEpisode.badge && <b>{nextEpisode.badge}</b>} {nextEpisode.title}
+                    </span>
+                    {nextEpisode.description && <span className="eyz-next-episode__description">{nextEpisode.description}</span>}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+          {episodes && (
+            <button type="button" className="eyz-btn eyz-btn--episodes" onClick={episodes.onOpen} aria-label={episodes.label} data-tooltip={episodes.label}>
+              <Icon name="episodes" />
+            </button>
+          )}
           {recap && (
             <button type="button" className="eyz-btn eyz-btn--recap" onClick={recap.onOpen} aria-label={recap.label} data-tooltip={recap.label}>
               <Icon name="recap" />

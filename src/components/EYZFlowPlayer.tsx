@@ -26,6 +26,19 @@ import { isLongBreak, RECAP_PROMINENT_SECONDS, recapOffer } from "../lib/recap-o
 import { RecapSlideshow } from "./RecapSlideshow";
 import { recapPlaysVideo } from "../lib/recap-video";
 import { useRecapVideo } from "./use-recap-video";
+import { EpisodesPanel } from "./EpisodesPanel";
+import {
+  episodeBadge,
+  episodeDisplayTitle,
+  episodeLabels,
+  episodeNeighbours,
+  episodeSeasonRecap,
+  episodeStartTime,
+  loadSeriesEpisodes,
+  sortEpisodes,
+  type EpisodeChangeContext,
+  type EpisodeItem,
+} from "../lib/episodes";
 
 function mergeConfig(
   base: PlayerConfig,
@@ -121,6 +134,19 @@ export type EYZFlowPlayerProps = {
    * wins when it returns something.
    */
   endScreen?: EndScreenOptions;
+  /**
+   * The series' episodes, for the Next episode button, the Episodes panel and the end screen's "Up next" (EYF-557).
+   * Left out, the player finds them itself from `catalogueId` and `storefrontId` (the content API); `false` turns the
+   * episode controls off.
+   */
+  episodes?: EpisodeItem[] | false;
+  /**
+   * The viewer picked another episode (Next episode, the Episodes panel, "Up next", Shift+N / Shift+P). Without
+   * `preventDefault()` the player plays it in place, from the viewer's saved position, as if the app had passed its
+   * `streamId`, `catalogueId` and `offerId`; update your URL here. With it, the switch is yours (e.g. an episode the
+   * viewer still has to buy).
+   */
+  onEpisodeChange?: (episode: EpisodeItem, context: EpisodeChangeContext) => void;
   /** The film's title, shown on the TV and in the Cast media controls while casting. */
   title?: string;
   /** The film's poster image URL, shown on the TV and in the Cast media controls while casting. */
@@ -202,7 +228,7 @@ export type EYZFlowPlayerProps = {
 };
 
 export function EYZFlowPlayer({
-  streamId,
+  streamId: streamIdProp,
   playerKey,
   analytics: analyticsProp,
   onLicenseError,
@@ -211,8 +237,8 @@ export function EYZFlowPlayer({
   drmAuthorizationKey,
   storefrontId,
   deviceName,
-  offerId,
-  catalogueId,
+  offerId: offerIdProp,
+  catalogueId: catalogueIdProp,
   watchProgressStore,
   onLimitReached,
   isProtected: isProtectedProp,
@@ -221,7 +247,9 @@ export function EYZFlowPlayer({
   fill = false,
   onSignal,
   renderOverlay,
-  endScreen,
+  endScreen: endScreenProp,
+  episodes: episodesProp,
+  onEpisodeChange,
   title,
   poster,
   preferredAudioLanguage,
@@ -232,12 +260,12 @@ export function EYZFlowPlayer({
   recap: recapProp = true,
   recapVideo: recapVideoProp,
   recapSound: recapSoundProp,
-  lastWatchedAt,
-  seasonRecap,
+  lastWatchedAt: lastWatchedAtProp,
+  seasonRecap: seasonRecapProp,
   openRecapOnStart = false,
   onRecapOpen,
   onRecapClose,
-  startTime,
+  startTime: startTimeProp,
   onTimeUpdate,
   onPause,
   onSeeked,
@@ -246,6 +274,17 @@ export function EYZFlowPlayer({
   onReady,
 }: EYZFlowPlayerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  // An episode the viewer picked plays in place as if the app had passed it, until the app passes another `streamId`.
+  const [episodePick, setEpisodePick] = useState<{ from: string; episode: EpisodeItem; startTime?: number } | null>(null);
+  const pickedEpisode = episodePick?.from === streamIdProp ? episodePick : null;
+  const streamId = pickedEpisode?.episode.streamId ?? streamIdProp;
+  const catalogueId = pickedEpisode ? pickedEpisode.episode.catalogueId : catalogueIdProp;
+  const offerId = pickedEpisode ? pickedEpisode.episode.offerId : offerIdProp;
+  const startTime = pickedEpisode ? pickedEpisode.startTime : startTimeProp;
+  const lastWatchedAt = pickedEpisode ? undefined : lastWatchedAtProp;
+  const seasonRecap = pickedEpisode
+    ? episodeSeasonRecap(pickedEpisode.episode, [preferredSubtitleLanguage, preferredAudioLanguage, typeof navigator !== "undefined" ? navigator.language : undefined])
+    : seasonRecapProp;
   const [remoteConfig, setRemoteConfig] = useState<PlayerConfig | null>(null);
   const [configLoading, setConfigLoading] = useState(!!configId);
 
@@ -300,6 +339,61 @@ export function EYZFlowPlayer({
   // Watch progress ("Continue watching") of the app's film. A film the end screen picked is another entry: not saved.
   const recordingCatalogueId = playingStreamId === streamId ? catalogueId : undefined;
   const watchStorefrontId = typeof mergedDrmParameters?.storefront_id === "string" ? mergedDrmParameters.storefront_id : undefined;
+
+  // The series' episodes: the app's list, else found from the app's episode on the storefront (EYF-557).
+  const episodesLanguage = preferredSubtitleLanguage ?? preferredAudioLanguage ?? null;
+  const [foundSeries, setFoundSeries] = useState<{ key: string; seriesTitle: string; episodes: EpisodeItem[] } | null>(null);
+  const seriesKey = episodesProp === undefined && catalogueIdProp && watchStorefrontId ? `${watchStorefrontId}|${catalogueIdProp}|${episodesLanguage ?? ""}` : null;
+  useEffect(() => {
+    if (!seriesKey || !catalogueIdProp || !watchStorefrontId) return;
+    const controller = new AbortController();
+    void loadSeriesEpisodes({
+      storefrontId: watchStorefrontId,
+      catalogueId: catalogueIdProp,
+      authorization: drmAuthorizationKey,
+      language: episodesLanguage,
+      signal: controller.signal,
+    }).then((found) => {
+      if (!controller.signal.aborted && found) setFoundSeries({ key: seriesKey, ...found });
+    });
+    return () => controller.abort();
+    // The token is read once per series: a renewed one does not reload the list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seriesKey]);
+  const seriesEpisodes = useMemo(
+    () => (episodesProp === false ? [] : Array.isArray(episodesProp) ? sortEpisodes(episodesProp) : foundSeries?.key === seriesKey ? foundSeries.episodes : []),
+    [episodesProp, foundSeries, seriesKey],
+  );
+  const seriesTitle = Array.isArray(episodesProp) ? undefined : foundSeries?.key === seriesKey ? foundSeries.seriesTitle : undefined;
+  const neighbours = useMemo(() => episodeNeighbours(seriesEpisodes, { catalogueId, streamId }), [seriesEpisodes, catalogueId, streamId]);
+  const episodeTexts = episodeLabels(episodesLanguage);
+  const [episodesOpen, setEpisodesOpen] = useState(false);
+  const playEpisode = useCallback(
+    (episode: EpisodeItem, source: EpisodeChangeContext["source"]) => {
+      let prevented = false;
+      onEpisodeChange?.(episode, { source, preventDefault: () => { prevented = true; } });
+      setEpisodesOpen(false);
+      if (prevented) return;
+      setEpisodePick({ from: streamIdProp, episode, startTime: episodeStartTime(episode) });
+    },
+    [onEpisodeChange, streamIdProp],
+  );
+  // The end screen's "Up next" is the next episode when the app names none.
+  const endScreen = useMemo<EndScreenOptions | undefined>(() => {
+    const next = neighbours.next;
+    if (!next || endScreenProp?.nextUp || endScreenProp?.enabled === false) return endScreenProp;
+    return {
+      ...endScreenProp,
+      nextUp: {
+        streamId: next.streamId,
+        title: episodeDisplayTitle(next, episodeTexts) || episodeBadge(next),
+        poster: next.image,
+        description: next.description,
+        badge: episodeBadge(next),
+        data: { eyzflowEpisode: next },
+      },
+    };
+  }, [neighbours.next, endScreenProp, episodeTexts]);
   const progressStoreRef = useRef<WatchProgressStore | null>(null);
   const startTimeRef = useRef(startTime);
   const completedRatioRef = useRef(completedRatio(undefined));
@@ -378,7 +472,8 @@ export function EYZFlowPlayer({
     offerId: playingStreamId === streamId ? offerId : undefined,
     onLicenseError,
     // A picked stream starts at once, whatever the config says.
-    autoPlay: resolved.autoPlay || playingStreamId !== streamId,
+    // A stream the end screen picked, or an episode the viewer picked, plays at once.
+    autoPlay: resolved.autoPlay || playingStreamId !== streamId || !!pickedEpisode,
     muted: config.features.muted,
     loop: config.features.loop,
     // Both the Ads switch and a tag are needed: the switch turns ads off without losing the tag.
@@ -512,6 +607,11 @@ export function EYZFlowPlayer({
     if (endMomentKey) setDismissedEndMoment(endMomentKey);
   }, [endMomentKey]);
   const selectEndItem = (item: EndScreenItem, autoplay: boolean) => {
+    const episode = (item.data as { eyzflowEpisode?: EpisodeItem } | undefined)?.eyzflowEpisode;
+    if (episode) {
+      playEpisode(episode, "upNext");
+      return;
+    }
     let prevented = false;
     endScreen?.onSelect?.(item, { autoplay, preventDefault: () => { prevented = true; } });
     if (!prevented) setPicked({ from: streamId, streamId: item.streamId, title: item.title, poster: item.poster });
@@ -682,6 +782,17 @@ export function EYZFlowPlayer({
           if (onInput) return;
           vol(-0.05);
           break;
+        // Shift+N / Shift+P: "N" from a keyboard, "n" with Shift from some remote and automation tools.
+        case "n":
+        case "N":
+          if (!e.shiftKey || !neighbours.next) return;
+          playEpisode(neighbours.next, "next");
+          break;
+        case "p":
+        case "P":
+          if (!e.shiftKey || !neighbours.previous) return;
+          playEpisode(neighbours.previous, "previous");
+          break;
         case "m":
           setMuted(!muted);
           showFlash(muted ? "volumeUp" : "volumeOff");
@@ -701,7 +812,7 @@ export function EYZFlowPlayer({
       }
       e.preventDefault();
     },
-    [resetHideTimer, controlsActive, videoRef, seek, stepBy, steps.arrowKeys, steps.buttons, setVolume, setMuted, volume, muted, duration, toggleCaptions, togglePlay, showFlash, config.features.captions],
+    [resetHideTimer, controlsActive, videoRef, seek, stepBy, steps.arrowKeys, steps.buttons, setVolume, setMuted, volume, muted, duration, toggleCaptions, togglePlay, showFlash, config.features.captions, neighbours.next, neighbours.previous, playEpisode],
   );
 
   useEffect(() => {
@@ -925,6 +1036,16 @@ export function EYZFlowPlayer({
           <span>{offerLabel}</span>
         </button>
       )}
+      {episodesOpen && neighbours.current && !recapShownSlides && !endPhase && (
+        <EpisodesPanel
+          episodes={seriesEpisodes}
+          current={neighbours.current}
+          seriesTitle={seriesTitle}
+          language={episodesLanguage}
+          onSelect={(episode) => playEpisode(episode, "panel")}
+          onClose={() => setEpisodesOpen(false)}
+        />
+      )}
       {openedRecap && (
         <RecapSlideshow
           key={playingStreamId}
@@ -966,6 +1087,19 @@ export function EYZFlowPlayer({
           onMenuOpenChange={setMenuOpen}
           getThumbnail={hasThumbnails ? getThumbnail : undefined}
           recap={offer ? { label: offer.recap === "season" ? offerLabels.previously : offerLabels.openRecap, onOpen: () => openRecap(offer.recap) } : undefined}
+          nextEpisode={
+            neighbours.next
+              ? {
+                  label: episodeTexts.nextEpisode,
+                  badge: episodeBadge(neighbours.next),
+                  title: episodeDisplayTitle(neighbours.next, episodeTexts),
+                  image: neighbours.next.image,
+                  description: neighbours.next.description,
+                  onPlay: () => neighbours.next && playEpisode(neighbours.next, "next"),
+                }
+              : undefined
+          }
+          episodes={neighbours.current && seriesEpisodes.length > 1 ? { label: episodeTexts.episodes, onOpen: () => setEpisodesOpen(true) } : undefined}
         />
       )}
     </div>

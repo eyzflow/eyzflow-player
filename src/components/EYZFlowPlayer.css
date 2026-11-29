@@ -1678,3 +1678,313 @@
     transition: none;
   }
 }
+
+/* ── Episodes (EYF-557): the Next episode button with its card, and the Episodes panel ── */
+.eyz-next-episode {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.eyz-next-episode__card {
+  position: absolute;
+  right: -40px;
+  bottom: calc(100% + 10px);
+  width: min(340px, calc(100vw - 32px));
+  padding: 12px;
+  border-radius: 8px;
+  background: rgba(20, 20, 20, 0.96);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  color: #eee;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0s linear 0.15s;
+}
+
+.eyz-next-episode:hover .eyz-next-episode__card,
+.eyz-next-episode:focus-within .eyz-next-episode__card {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0.2s, 0.2s, 0s;
+}
+
+.eyz-next-episode__label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.eyz-next-episode__body {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+}
+
+.eyz-next-episode__image {
+  flex: 0 0 120px;
+  width: 120px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 4px;
+  background: #333;
+}
+
+.eyz-next-episode__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.eyz-next-episode__title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.eyz-next-episode__title b {
+  margin-right: 4px;
+  color: var(--eyz-accent);
+}
+
+.eyz-next-episode__description {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.eyz-episodes-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: flex-end;
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 60%);
+}
+
+.eyz-episodes {
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 100%);
+  height: 100%;
+  background: rgba(16, 16, 16, 0.96);
+  color: #eee;
+  box-shadow: -12px 0 30px rgba(0, 0, 0, 0.45);
+  animation: eyz-episodes-in 0.2s ease-out;
+}
+
+@keyframes eyz-episodes-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eyz-episodes {
+    animation: none;
+  }
+}
+
+.eyz-episodes__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px 8px 8px 20px;
+}
+
+.eyz-episodes__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.eyz-episodes__series {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.65);
+  overflow-wrap: anywhere;
+}
+
+.eyz-episodes__title {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.eyz-episodes__seasons {
+  display: flex;
+  gap: 6px;
+  padding: 4px 20px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.eyz-episodes__season {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: transparent;
+  color: #eee;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.eyz-episodes__season--active {
+  border-color: transparent;
+  background: #fff;
+  color: #111;
+  font-weight: 600;
+}
+
+.eyz-episodes__list {
+  flex: 1;
+  margin: 0;
+  padding: 0 8px 16px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.eyz-episodes__item {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.eyz-episodes__item:hover,
+.eyz-episodes__item:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+  outline: none;
+}
+
+.eyz-episodes__item:focus-visible {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.8);
+}
+
+.eyz-episodes__item--current {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.eyz-episodes__picture {
+  position: relative;
+  flex: 0 0 132px;
+  width: 132px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #2a2a2a;
+}
+
+.eyz-episodes__picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.eyz-episodes__play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.15s linear;
+}
+
+.eyz-episodes__item:hover .eyz-episodes__play,
+.eyz-episodes__item:focus-visible .eyz-episodes__play {
+  opacity: 1;
+}
+
+.eyz-episodes__progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.eyz-episodes__progress span {
+  display: block;
+  height: 100%;
+  background: var(--eyz-accent);
+}
+
+.eyz-episodes__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.eyz-episodes__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.eyz-episodes__badge {
+  font-weight: 600;
+  color: #fff;
+}
+
+.eyz-episodes__now {
+  color: var(--eyz-accent);
+  font-weight: 600;
+}
+
+.eyz-episodes__name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.eyz-episodes__description {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+@container eyz-player (max-width: 640px) {
+  .eyz-episodes__picture {
+    flex-basis: 104px;
+    width: 104px;
+  }
+
+  .eyz-episodes__description {
+    display: none;
+  }
+}
