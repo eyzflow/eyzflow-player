@@ -566,8 +566,15 @@ export function EYZFlowPlayer({
 
   const [recapOpen, setRecapOpen] = useState<{ streamId: string; recap: Recap; slides: Recap["slides"]; video: boolean } | null>(null);
   // The film's own moments on the recap's photos: the <video> is laid over the front photo (see use-recap-video.ts).
+  // The moments play in the app's audio language.
+  const { selectAudio, currentAudio } = shaka;
+  const recapAudio = useMemo(
+    () => ({ language: preferredAudioLanguage, current: currentAudio, select: selectAudio }),
+    [preferredAudioLanguage, currentAudio, selectAudio],
+  );
   const recapVideo = useRecapVideo({ videoRef: shaka.videoRef, hold: shaka.hold, capHeight: shaka.capHeight, segmentsAt: shaka.segmentsAt,
     defaultSound: recapSoundProp ?? config.features.recapSound === true,
+    audio: recapAudio,
   });
   const { begin: beginRecapVideo, end: endRecapVideo } = recapVideo;
   const adsOn = !!(config.features.ads && config.ads?.adTagUrl.trim());

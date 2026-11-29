@@ -7,7 +7,7 @@ React video player for EYZFlow streams, built on [Shaka Player](https://github.c
 The package ships its TypeScript sources, so it installs straight from GitHub:
 
 ```bash
-npm install github:eyzflow/eyzflow-player#v0.13.1
+npm install github:eyzflow/eyzflow-player#v0.13.2
 ```
 
 React 18 or later is a peer dependency. Releases are tagged; see the [CHANGELOG](CHANGELOG.md).
@@ -217,7 +217,8 @@ of an episode, a Recap button also shows over the video for a short while, shape
   - **Sound:** muted unless `recapSound` (or the config's `features.recapSound`) says otherwise. When on, the film plays
     at 30% volume under the text, fading in when a moment appears and out before it ends. A speaker button in the
     recap's header (and M) toggles it, and the viewer's own choice is remembered on the device and wins over the
-    default. Closing gives the film back its own volume. Closing puts the film back where the viewer was, with its sound. While the
+    default. The moments play in `preferredAudioLanguage` when the stream has it, whatever the viewer switched to.
+    Closing puts the film back where the viewer was, with its own volume and audio language. While the
   recap plays, nothing counts as watching: no watch progress, analytics, royalty seconds, signals or `onTimeUpdate`.
   Stills stay for a season recap (its moments are other episodes'), a slide without its own `#t`, a stream with ads,
   and `prefers-reduced-motion`.

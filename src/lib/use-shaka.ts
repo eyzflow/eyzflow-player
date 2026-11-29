@@ -163,6 +163,8 @@ export type UseShakaReturn = {
   disableCaptions: () => void;
   toggleCaptions: () => void;
   selectAudio: (option: AudioOption) => void;
+  /** The film's audio options and the one playing, read from the player now (not from the last render). */
+  currentAudio: () => { options: AudioOption[]; active: AudioOption | null };
   /** The seek bar preview at `time`, or null when the stream has no thumbnails track. */
   getThumbnail: (time: number) => Promise<ShakaThumbnail | null>;
   hasThumbnails: boolean;
@@ -1003,6 +1005,7 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
     // Shaka moves a forced track to the new language; show its cues.
     setTimeout(bindCueTrack, 0);
   }, [bindCueTrack]);
+  const currentAudio = useCallback(() => audioOptionsFrom(playerRef.current?.getAudioTracks?.() ?? []), []);
   const castAccessToken = useCallback(() => accessTokenRef.current?.() ?? null, []);
   const getThumbnail = useCallback(async (time: number) => {
     const p = playerRef.current;
@@ -1068,6 +1071,7 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
     disableCaptions,
     toggleCaptions,
     selectAudio,
+    currentAudio,
     getThumbnail,
     hasThumbnails,
   };

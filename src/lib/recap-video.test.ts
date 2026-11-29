@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recapPlaysVideo, recapVideoMoment } from "./recap-video";
+import { recapAudioSwitch, recapPlaysVideo, recapVideoMoment } from "./recap-video";
 
 describe("recapVideoMoment", () => {
   it("plays from the slide's moment for its length and a second more", () => {
@@ -30,5 +30,23 @@ describe("recapPlaysVideo", () => {
     expect(recapPlaysVideo({ ...base, season: true })).toBe(false);
     expect(recapPlaysVideo({ ...base, ads: true })).toBe(false);
     expect(recapPlaysVideo({ ...base, reducedMotion: true })).toBe(false);
+  });
+});
+
+describe("recapAudioSwitch", () => {
+  const english = { id: "en|English", language: "en", label: "English" };
+  const german = { id: "de|Deutsch", language: "de", label: "Deutsch" };
+  const options = [english, german];
+
+  it("switches to the app's audio language and back to the viewer's", () => {
+    expect(recapAudioSwitch(options, english, "deu")).toEqual({ to: german, back: english });
+    expect(recapAudioSwitch(options, english, "de-DE")).toEqual({ to: german, back: english });
+  });
+
+  it("does nothing when it already plays, the stream lacks it, or no language is set", () => {
+    expect(recapAudioSwitch(options, german, "de")).toBeNull();
+    expect(recapAudioSwitch(options, english, "ja")).toBeNull();
+    expect(recapAudioSwitch(options, english, undefined)).toBeNull();
+    expect(recapAudioSwitch(options, null, "de")).toBeNull();
   });
 });
