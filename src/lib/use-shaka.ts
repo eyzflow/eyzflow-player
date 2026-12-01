@@ -674,8 +674,7 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
       }
       if (cancelled) return;
 
-      shaka.polyfill.installAll();
-
+      // Polyfills are installed once by loadShaka, before any player or DRM query (FairPlay multi-key on Safari).
       if (!shaka.Player.isBrowserSupported()) {
         if (!cancelled) fail("Playback not supported in this browser.");
         return;

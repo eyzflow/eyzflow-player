@@ -141,7 +141,11 @@ export type ShakaNet = {
 };
 
 export type ShakaGlobal = {
-  polyfill: { installAll: () => void };
+  polyfill: {
+    installAll: () => void;
+    /** Safari's legacy (WebKit-prefixed) FairPlay path; a no-op where window.WebKitMediaKeys doesn't exist. */
+    PatchedMediaKeysApple?: { install: (enableUninstall?: boolean) => void };
+  };
   Player: ShakaPlayerConstructor;
   net: ShakaNet;
 };
