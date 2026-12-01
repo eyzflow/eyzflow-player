@@ -27,7 +27,7 @@ import { AnalyticsCollector } from "./analytics/collector";
 import { BeatTransport } from "./analytics/transport";
 import { UsageReporter } from "./usage-reporter";
 import { seekTarget } from "./seek-steps";
-import { PLAYER_NAME, playbackErrorDetail, playbackErrorMessage, playbackErrorReport } from "./error-message";
+import { PLAYER_NAME, playbackErrorDetail, playbackErrorReport } from "./error-message";
 
 export type ShakaState = "idle" | "loading" | "ready" | "error";
 
