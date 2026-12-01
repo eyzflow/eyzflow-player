@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.2
+
+- FairPlay with several keys plays in Safari (EYF-227). Our streams use one key per quality tier and one for audio;
+  Safari failed with 3016 "Media failed to decode" (often after a single licence request) because Shaka's polyfills were
+  installed per player and the legacy Apple FairPlay patch never. The loader now installs them once, before any player
+  or DRM query: `installAll()`, then `PatchedMediaKeysApple.install(true)` (Axinom, "FairPlay multi-key in Safari with
+  Shaka Player"). No change outside Safari (the patch is a no-op without `window.WebKitMediaKeys`). On Safari the legacy
+  path means temporary licence sessions only and no HDCP policy check.
+
 ## 0.14.1
 
 - Playback errors say why (EYF-227): a media element error (Shaka 3016) carries the element's error code, the
