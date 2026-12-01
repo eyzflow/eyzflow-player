@@ -40,6 +40,8 @@ const recapSoundParam = params.get("recapSound");
 const recapSound = recapSoundParam === null ? undefined : recapSoundParam === "1";
   // `openRecap=1` opens the recap on start, as after an app's Recap button (`findRecapOffer`).
   const openRecapOnStart = params.get("openRecap") === "1";
+  // `controlsScale=1.5` tries a larger control bar (theme.controlsScale, 1–2).
+  const controlsScaleParam = params.has("controlsScale") ? Number(params.get("controlsScale")) : undefined;
   const config: Partial<PlayerConfig> | undefined =
     adTag || castAppId
       ? {
@@ -90,6 +92,7 @@ const recapSound = recapSoundParam === null ? undefined : recapSoundParam === "1
         recapVideo={recapVideo}
         recapSound={recapSound}
         openRecapOnStart={openRecapOnStart}
+          controlsScale={controlsScaleParam}
         onRecapOpen={(r) => console.info("[demo] recap opened", JSON.stringify(r))}
         onRecapClose={() => console.info("[demo] recap closed")}
         renderOverlay={overlayDemo ? similarFilms : undefined}

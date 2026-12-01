@@ -8,6 +8,11 @@ export type PlayerTheme = {
   controlsBarColor: string;
   textColor: string;
   borderRadius: string;
+  /**
+   * Size of the control bar's icons and text, 1–2 (1 = standard). Buttons and the bar grow once an icon no longer
+   * fits their 48 px. Absent or invalid is 1.
+   */
+  controlsScale?: number;
 };
 
 export type PlayerFeatures = {

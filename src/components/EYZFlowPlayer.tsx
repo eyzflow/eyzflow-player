@@ -24,6 +24,7 @@ import { completedRatio, eyzflowWatchHistoryStore, WatchProgressRecorder, type W
 import { condenseRecapSlides, loadRecap, recapLabels, recapLanguages, slidesUpTo, type Recap } from "../lib/recap";
 import { isLongBreak, RECAP_PROMINENT_SECONDS, recapOffer } from "../lib/recap-offer";
 import { RecapSlideshow } from "./RecapSlideshow";
+import { controlsScale } from "../lib/controls-scale";
 import { recapHasEpisodeMoments, recapPlaysVideo } from "../lib/recap-video";
 import { useRecapVideo } from "./use-recap-video";
 import { useEpisodeRecapVideo } from "./use-episode-recap-video";
@@ -164,6 +165,8 @@ export type EYZFlowPlayerProps = {
   preferredSubtitleLanguage?: string;
   /** Highest bitrate the player picks, in bits per second (video and audio together). Overrides `maxBitrate` in the config. */
   maxBitrate?: number;
+  /** Size of the control bar's icons and text, 1–2 (1 = standard). Overrides the config's `theme.controlsScale`. */
+  controlsScale?: number;
   /**
    * Seek bar thumbnails: `true` (default) uses the stream's own thumbnails track, a string is the URL of a WebVTT
    * sprite track, `false` turns them off. The config's `features.thumbnails: false` turns them off too.
@@ -256,6 +259,7 @@ export function EYZFlowPlayer({
   preferredAudioLanguage,
   preferredSubtitleLanguage,
   maxBitrate,
+  controlsScale: controlsScaleProp,
   thumbnails = true,
   seekSteps: seekStepsProp,
   recap: recapProp = true,
@@ -929,6 +933,7 @@ export function EYZFlowPlayer({
     "--eyz-bar": theme.controlsBarColor,
     "--eyz-text": theme.textColor,
     "--eyz-border-radius": theme.borderRadius,
+    "--eyz-controls-scale": String(controlsScale(controlsScaleProp ?? theme.controlsScale)),
   } as React.CSSProperties;
 
   if (configLoading) {

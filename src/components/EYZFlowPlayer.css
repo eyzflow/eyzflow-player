@@ -2014,3 +2014,79 @@
     display: none;
   }
 }
+
+/* ── Control size (theme.controlsScale, EYF-597) ─────────────────────────────────────────────────────────────────
+ * --eyz-controls-scale comes from the config (1–2, 1 = standard). Icons and the time text scale with it; buttons and
+ * the bar row grow only once an icon no longer fits their 48 px, and everything placed above the bar moves up by
+ * what the bar grew. Subtitles, the recap and the end screen keep their own size. On a narrow player the factor is
+ * capped so the bar still fits. */
+.eyz-controls,
+.eyz-text-layer,
+.eyz-skip-signal,
+.eyz-recap-offer,
+.eyz-ad-countdown,
+.eyz-signal-overlay {
+  --eyz-cs: var(--eyz-controls-scale, 1);
+  --eyz-icon: calc(24px * var(--eyz-cs));
+  --eyz-btn-size: max(48px, calc(var(--eyz-icon) + 12px));
+  --eyz-bar-grow: calc(var(--eyz-btn-size) - 48px);
+}
+
+.eyz-controls .eyz-btn {
+  width: var(--eyz-btn-size);
+  height: var(--eyz-btn-size);
+}
+
+@container eyz-player (max-width: 520px) {
+  .eyz-controls,
+  .eyz-text-layer,
+  .eyz-skip-signal,
+  .eyz-recap-offer,
+  .eyz-ad-countdown,
+  .eyz-signal-overlay {
+    --eyz-cs: min(var(--eyz-controls-scale, 1), 1.15);
+  }
+
+  /* Narrow bars keep their 40 px wide buttons (see above) unless the icon needs more. */
+  .eyz-controls .eyz-btn {
+    width: max(40px, calc(var(--eyz-icon) + 8px));
+  }
+}
+
+.eyz-controls::before {
+  height: calc(160px + var(--eyz-bar-grow));
+}
+
+.eyz-controls .eyz-controls-row {
+  height: var(--eyz-btn-size);
+}
+
+
+.eyz-controls .eyz-btn > svg {
+  width: var(--eyz-icon);
+  height: var(--eyz-icon);
+}
+
+.eyz-controls .eyz-btn--play > svg {
+  width: calc(28px * var(--eyz-cs));
+  height: calc(28px * var(--eyz-cs));
+}
+
+.eyz-controls .eyz-time {
+  font-size: calc(13px * var(--eyz-cs));
+}
+
+.eyz-player:not(.eyz-player--hide-controls) .eyz-text-layer {
+  bottom: calc(56px + var(--eyz-bar-grow));
+}
+
+.eyz-skip-signal,
+.eyz-recap-offer,
+.eyz-ad-countdown,
+.eyz-player:not(.eyz-player--hide-controls) .eyz-signal-overlay {
+  bottom: calc(72px + var(--eyz-bar-grow));
+}
+
+.eyz-skip-signal ~ .eyz-ad-countdown {
+  bottom: calc(120px + var(--eyz-bar-grow));
+}
