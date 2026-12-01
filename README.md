@@ -83,7 +83,7 @@ The control bar follows the layout viewers know from YouTube: a thin seek bar in
 
 Back, play/pause and forward buttons sit in the middle of the player, as on iOS, and show and hide with the control bar; `features.seekButtons: false` turns them off.
 
-**Control size:** the config's `theme.controlsScale` (1–2, default 1) sizes the control bar's icons and time text; the `controlsScale` prop wins over it. At 1.5 the icons are 36 px (Bitmovin's size) and the text 19.5 px; buttons and the bar only grow once an icon no longer fits their 48 px, and subtitles, Skip intro and the Recap button move up with the bar. On a player narrower than 520 px the size is capped at 1.15 so the bar still fits. Anything other than a number in range counts as 1. Dev page: `?controlsScale=1.5`.
+**Control size:** the config's `theme.controlsScale` (1–2, default 1) sizes the control bar's icons and time text; the `controlsScale` prop wins over it. At 1.5 the icons are 36 px (Bitmovin's size) and the text 19.5 px; buttons and the bar only grow once an icon no longer fits their 48 px, and subtitles, Skip intro and the Recap button move up with the bar. The bar's tooltips and the settings menu scale with it. On a player narrower than 520 px the size is capped at 1.15 so the bar still fits. Anything other than a number in range counts as 1. Dev page: `?controlsScale=1.5`.
 
 Clicking the video plays or pauses it and double-clicking goes fullscreen. With the player focused:
 

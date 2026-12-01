@@ -6,7 +6,8 @@
   control bar's icons and time text. At 1.5 the icons are 36 px, as Bitmovin drew them, and the text 19.5 px; buttons and
   the bar grow only once an icon no longer fits their 48 px, and subtitles, Skip intro, the Recap button, the ad
   countdown and the signal overlay move up with the bar. Capped at 1.15 on players narrower than 520 px. Absent or
-  invalid is 1: existing configs look as before. Dev page: `?controlsScale=`.
+  invalid is 1: existing configs look as before. The bar's tooltips and the settings menu (rows, text, icons, width)
+  scale with it. Dev page: `?controlsScale=`.
 
 ## 0.14.2
 

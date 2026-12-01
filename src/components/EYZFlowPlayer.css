@@ -2051,6 +2051,7 @@
   .eyz-controls .eyz-btn {
     width: max(40px, calc(var(--eyz-icon) + 8px));
   }
+
 }
 
 .eyz-controls::before {
@@ -2089,4 +2090,53 @@
 
 .eyz-skip-signal ~ .eyz-ad-countdown {
   bottom: calc(120px + var(--eyz-bar-grow));
+}
+
+/* The bar's tooltips and the settings menu grow with it. */
+.eyz-controls .eyz-btn[data-tooltip]::after {
+  bottom: calc(100% + 10px * var(--eyz-cs));
+  padding: calc(5px * var(--eyz-cs)) calc(9px * var(--eyz-cs));
+  border-radius: calc(4px * var(--eyz-cs));
+  font-size: calc(12px * var(--eyz-cs));
+}
+
+.eyz-controls .eyz-menu {
+  right: calc(-1 * var(--eyz-btn-size));
+  min-width: calc(250px * var(--eyz-cs));
+  max-height: min(calc(400px * var(--eyz-cs)), calc(56.25cqw - 80px - var(--eyz-bar-grow)));
+  padding: calc(8px * var(--eyz-cs)) 0;
+  border-radius: calc(12px * var(--eyz-cs));
+}
+
+.eyz-controls .eyz-menu-item,
+.eyz-controls .eyz-menu-header {
+  height: calc(40px * var(--eyz-cs));
+  padding-right: calc(12px * var(--eyz-cs));
+  font-size: calc(13px * var(--eyz-cs));
+}
+
+.eyz-controls .eyz-menu-header {
+  height: calc(48px * var(--eyz-cs));
+  padding-left: calc(12px * var(--eyz-cs));
+  font-size: calc(14px * var(--eyz-cs));
+}
+
+.eyz-controls .eyz-menu-icon,
+.eyz-controls .eyz-menu-check {
+  width: calc(48px * var(--eyz-cs));
+}
+
+.eyz-controls .eyz-menu svg {
+  width: var(--eyz-icon);
+  height: var(--eyz-icon);
+}
+
+.eyz-controls .eyz-menu-label {
+  padding-right: calc(16px * var(--eyz-cs));
+}
+
+@container eyz-player (max-width: 520px) {
+  .eyz-controls .eyz-menu {
+    min-width: calc(220px * var(--eyz-cs));
+  }
 }
