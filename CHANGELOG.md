@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.1
+
+- Playback errors say why (EYF-227): a media element error (Shaka 3016) carries the element's error code, the
+  platform's extended code and its message ("EYZFlow Player error 3016 (media 3 MEDIA_ERR_DECODE, extended …)"), other
+  errors their plain data. Analytics store it as the error message and `onError` gets it, so Safari's FairPlay failures
+  can be read from the logs.
+
 ## 0.14.0
 
 - Episodes (EYF-557): on an episode, a Next episode button in the control bar (pointing at it shows the next episode)
