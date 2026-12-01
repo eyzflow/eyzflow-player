@@ -59,6 +59,7 @@ export function Watch() {
 | `preferredAudioLanguage` | `string` | Audio language to start in when the stream has it (`"de"`, `"fr-BE"`, `"deu"` all match German). |
 | `preferredSubtitleLanguage` | `string` | Subtitles shown from the start when the stream has them in this language; otherwise none. |
 | `maxBitrate` | `number` | Highest bitrate the player picks, in bits per second (video and audio together). Wins over the config's `maxBitrate`. |
+| `controlsScale` | `number` | Size of the control bar's icons and text, 1–2 (1 = standard). Overrides `theme.controlsScale` in the config. See [Controls](#controls). |
 | `seekSteps` | `{ arrowKeySeconds?, buttonSeconds? }` | How far ← / → (default 5) and the back and forward buttons, `j` and `l` (default 10) jump, in whole seconds (1–600). Wins over the config's `seek`. |
 | `thumbnails` | `boolean \| string` | Seek bar thumbnails. `true` (default): the stream's own track; a string: the URL of a WebVTT sprite track; `false`: off. |
 | `recap` | `boolean \| string` | The Recap button: the story so far as slides. `true` (default): the stream's own recap, if it has one; a string: the URL of a recap VTT; `false`: off. See [Recap](#recap). |
@@ -81,6 +82,8 @@ See [`sample-config.json`](sample-config.json) for the shape of a player config.
 The control bar follows the layout viewers know from YouTube: a thin seek bar in the theme's `accentColor` with a time tooltip (or the thumbnail) on hover, then play, volume (the slider slides out on hover) and time on the left, and subtitles, settings, picture in picture, AirPlay, cast and fullscreen on the right. The settings menu holds Subtitles/CC, Audio (when the film has more than one language), Playback speed (0.25–2×) and Quality; `features.captions` and `features.qualitySelector` hide their entries.
 
 Back, play/pause and forward buttons sit in the middle of the player, as on iOS, and show and hide with the control bar; `features.seekButtons: false` turns them off.
+
+**Control size:** the config's `theme.controlsScale` (1–2, default 1) sizes the control bar's icons and time text; the `controlsScale` prop wins over it. At 1.5 the icons are 36 px (Bitmovin's size) and the text 19.5 px; buttons and the bar only grow once an icon no longer fits their 48 px, and subtitles, Skip intro and the Recap button move up with the bar. The bar's tooltips and the settings menu scale with it. On a player narrower than 520 px the size is capped at 1.15 so the bar still fits. Anything other than a number in range counts as 1. Dev page: `?controlsScale=1.5`.
 
 Clicking the video plays or pauses it and double-clicking goes fullscreen. With the player focused:
 
