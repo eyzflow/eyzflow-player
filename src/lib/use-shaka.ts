@@ -27,7 +27,7 @@ import { AnalyticsCollector } from "./analytics/collector";
 import { BeatTransport } from "./analytics/transport";
 import { UsageReporter } from "./usage-reporter";
 import { seekTarget } from "./seek-steps";
-import { PLAYER_NAME, playbackErrorMessage } from "./error-message";
+import { PLAYER_NAME, playbackErrorDetail, playbackErrorMessage, playbackErrorReport } from "./error-message";
 
 export type ShakaState = "idle" | "loading" | "ready" | "error";
 
@@ -699,7 +699,7 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
       player.addEventListener("error", (event: Event) => {
         if (cancelled) return;
         const detail = (event as CustomEvent<ShakaError>).detail;
-        collector?.recordError({ code: detail?.code ?? "UNKNOWN", category: detail?.category ?? null, message: detail?.message ?? null, fatal: detail?.severity !== 1 });
+        collector?.recordError({ code: detail?.code ?? "UNKNOWN", category: detail?.category ?? null, message: playbackErrorDetail(detail) ?? detail?.message ?? null, fatal: detail?.severity !== 1 });
         const siteRefused = licenseCodeIn(detail);
         if (siteRefused) {
           endSession();
@@ -712,7 +712,7 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
           failLimit({ code: refused, message: limitMessage(refused), details: {} });
           return;
         }
-        fail(playbackErrorMessage(detail));
+        fail(playbackErrorReport(detail));
       });
 
       player.addEventListener("trackschanged", () => { if (!cancelled) refreshTracks(); });
@@ -875,13 +875,13 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
       } catch (err: unknown) {
         if (cancelled) return;
         const e = err as { code?: number; message?: string };
-        if (collector && collector.currentState !== "error") collector.recordError({ code: e?.code ?? "LOAD_FAILED", message: e?.message ?? null });
+        if (collector && collector.currentState !== "error") collector.recordError({ code: e?.code ?? "LOAD_FAILED", message: playbackErrorDetail(err) ?? e?.message ?? null });
         const siteRefused = licenseCodeIn(err);
         if (siteRefused) {
           failLicense({ code: siteRefused, message: licenseMessage(siteRefused) });
           return;
         }
-        fail(playbackErrorMessage(err));
+        fail(playbackErrorReport(err));
       }
     })();
 
