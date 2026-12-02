@@ -7,6 +7,7 @@ import { fetchPlayerConfig } from "../lib/remote-config";
 import { DEFAULT_CONFIG, type PlayerConfig } from "../lib/config-types";
 import { ControlBar } from "./controls/ControlBar";
 import { adCountdownLabel } from "../lib/ad-countdown";
+import { unmuteLabel } from "../lib/autoplay";
 import { skipButtonFor, skipSignalLabel, type StreamSignal } from "../lib/stream-signals";
 import { overlayMoment, type SignalOverlayContext } from "../lib/signal-overlay";
 import { cornerVideoSize, endScreenLabels, endScreenPhase, endScreenSettings, type EndScreenItem, type EndScreenOptions } from "../lib/end-screen";
@@ -1006,6 +1007,12 @@ export function EYZFlowPlayer({
       {showSkip && activeSignal && skipButtonFor(activeSignal.type, config.skipButtonTypes) && (
         <button type="button" key={activeSignal.id} className="eyz-skip-signal" onClick={skipSignal}>
           {skipSignalLabel(activeSignal.type)}
+        </button>
+      )}
+      {shaka.autoplayMuted && shaka.muted && !shaka.adPlaying && !casting && (
+        <button type="button" className="eyz-unmute" onClick={() => shaka.setMuted(false)}>
+          <Icon name="volumeOff" size={20} />
+          {unmuteLabel()}
         </button>
       )}
       {overlayShown && <div className="eyz-signal-overlay">{overlay}</div>}

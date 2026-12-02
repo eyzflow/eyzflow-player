@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.15.1
+
+- Autoplay starts muted when the browser refuses sound (EYF-598). Chrome and others refuse to start a video with sound
+  before the viewer has interacted with the page; the player stayed paused then. It now starts muted and shows a
+  "Turn sound on" button (en, de, fr, nl) at the bottom left; one tap turns the sound on while playback carries on, and
+  the button goes once the sound is on. Where sound is allowed, or the config starts muted anyway, nothing changes.
+  The hook returns `autoplayMuted`.
+
 ## 0.15.0
 
 - Control size (EYF-597): the config's `theme.controlsScale` (1–2, default 1) and the `controlsScale` prop size the
