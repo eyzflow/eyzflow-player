@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadShaka } from "./shaka-loader";
+import { startPlayback } from "./autoplay";
 import { configureDrm } from "./drm";
 import { manifestFormatFor, probeKeySystems, startTimeFragment, streamManifestUrl } from "./manifest";
 import { getDeviceId } from "./device";
@@ -123,6 +124,8 @@ export type UseShakaReturn = {
   buffered: number;
   volume: number;
   muted: boolean;
+  /** Autoplay was refused with sound and started muted instead; false again once the viewer turns the sound on. */
+  autoplayMuted: boolean;
   tracks: ShakaTrack[];
   activeTrack: ShakaTrack | null;
   textTracks: ShakaTextTrack[];
@@ -207,6 +210,7 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
   const [buffered, setBuffered] = useState(0);
   const [volume, setVolumeState] = useState(1);
   const [muted, setMutedState] = useState(initMuted ?? false);
+  const [autoplayMuted, setAutoplayMuted] = useState(false);
   const [tracks, setTracks] = useState<ShakaTrack[]>([]);
   const [activeTrack, setActiveTrack] = useState<ShakaTrack | null>(null);
   const [textTracks, setTextTracks] = useState<ShakaTextTrack[]>([]);
@@ -630,6 +634,7 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
       if (cancelled || heldRef.current) return;
       setVolumeState(video.volume);
       setMutedState(video.muted);
+      if (!video.muted) setAutoplayMuted(false);
     };
 
     holdHandlerRef.current = (on) => {
@@ -664,6 +669,7 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
 
     void (async () => {
       setState("loading");
+      setAutoplayMuted(false);
 
       let shaka;
       try {
@@ -865,8 +871,14 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
         await requestAds(player);
         if (cancelled) return;
         if (autoPlay) {
+          // Browsers refuse to start with sound before the viewer has touched the page: start muted then, and the
+          // player offers a "Turn sound on" button.
           const kick = () => {
-            if (!adPlayingRef.current) void video.play().catch(() => {});
+            if (adPlayingRef.current || !video.paused) return;
+            const mutedBefore = video.muted;
+            void startPlayback(video).then((result) => {
+              if (!cancelled && result === "muted" && !mutedBefore) setAutoplayMuted(true);
+            });
           };
           kick();
           setTimeout(kick, 300);
@@ -1045,6 +1057,7 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
     buffered,
     volume,
     muted,
+    autoplayMuted,
     tracks,
     activeTrack,
     textTracks,

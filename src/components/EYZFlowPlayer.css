@@ -104,6 +104,39 @@
   outline-offset: 2px;
 }
 
+/* ── "Turn sound on": the browser refused to start with sound, so the video started muted. Shaped like the skip
+   button, at the bottom left so the two never cover each other. ── */
+.eyz-unmute {
+  position: absolute;
+  left: 16px;
+  bottom: 72px;
+  z-index: 16;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--eyz-text) 55%, transparent);
+  border-radius: calc(var(--eyz-border-radius, 10px) * 0.6);
+  background: var(--eyz-bar);
+  color: var(--eyz-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--eyz-transition), border-color var(--eyz-transition);
+}
+
+.eyz-unmute:hover {
+  background: var(--eyz-accent);
+  border-color: var(--eyz-accent);
+}
+
+.eyz-unmute:focus-visible {
+  outline: 2px solid var(--eyz-accent-hover);
+  outline-offset: 2px;
+}
+
 /* ── The Recap button: shaped like the skip button, with the recap icon, at the same place (the two never show
    together). When resuming after a long break or at the start of an episode with a season recap it is prominent:
    larger, in the accent colour, with a soft pulse. ── */
@@ -2024,6 +2057,7 @@
 .eyz-text-layer,
 .eyz-skip-signal,
 .eyz-recap-offer,
+.eyz-unmute,
 .eyz-ad-countdown,
 .eyz-signal-overlay {
   --eyz-cs: var(--eyz-controls-scale, 1);
@@ -2042,6 +2076,7 @@
   .eyz-text-layer,
   .eyz-skip-signal,
   .eyz-recap-offer,
+  .eyz-unmute,
   .eyz-ad-countdown,
   .eyz-signal-overlay {
     --eyz-cs: min(var(--eyz-controls-scale, 1), 1.15);
@@ -2083,6 +2118,7 @@
 
 .eyz-skip-signal,
 .eyz-recap-offer,
+.eyz-unmute,
 .eyz-ad-countdown,
 .eyz-player:not(.eyz-player--hide-controls) .eyz-signal-overlay {
   bottom: calc(72px + var(--eyz-bar-grow));
