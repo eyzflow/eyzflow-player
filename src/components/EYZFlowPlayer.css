@@ -664,6 +664,41 @@
   pointer-events: none;
 }
 
+.eyz-topbar__start {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  /* Only the back button takes clicks; the title lets them through to the video. */
+  pointer-events: none;
+}
+
+/* As tall as the group of buttons on the right (a button, its padding and border). */
+.eyz-topbar .eyz-btn--back {
+  width: calc(44px * var(--eyz-cs, 1) + 8px);
+  height: calc(44px * var(--eyz-cs, 1) + 8px);
+  pointer-events: auto;
+}
+
+.eyz-topbar .eyz-btn--back:hover {
+  background: var(--eyz-glass-strong);
+}
+
+/* The back button's tooltip hangs below it, flush left, so it stays in the player. */
+.eyz-topbar .eyz-btn--back[data-tooltip]::after {
+  left: 0;
+  right: auto;
+}
+
+/* Without the control bar (an ad, an error) the back button stays, over the ad's own layer. */
+.eyz-topbar--back-only {
+  z-index: 30;
+}
+
+.eyz-topbar--back-only::before {
+  display: none;
+}
+
 .eyz-topbar__actions {
   display: flex;
   align-items: center;
@@ -732,7 +767,9 @@
 
 .eyz-player--hide-controls .eyz-topbar > *,
 .eyz-player--hide-controls .eyz-controls > *,
-.eyz-player--credits-shrunk .eyz-topbar > * {
+.eyz-player--credits-shrunk .eyz-topbar > *,
+.eyz-player--hide-controls .eyz-btn--back,
+.eyz-player--credits-shrunk .eyz-btn--back {
   pointer-events: none;
 }
 
@@ -1608,6 +1645,11 @@
   .eyz-topbar__actions {
     gap: 0;
     padding: 2px;
+  }
+
+  .eyz-topbar .eyz-btn--back {
+    width: calc(40px * var(--eyz-cs, 1) + 6px);
+    height: calc(40px * var(--eyz-cs, 1) + 6px);
   }
 
   /* Every button of the row fits at 360 px: no centring grid, tight gaps. */

@@ -21,6 +21,7 @@ import { STREAM_CDN_ORIGIN } from "../lib/api";
 import { defaultThumbnailsUrl } from "../lib/playback-preferences";
 import { seekSteps as resolveSeekSteps, type PlayerSeekConfig } from "../lib/seek-steps";
 import { SeekButtons, SeekIcon } from "./controls/SeekButtons";
+import { BackButton } from "./controls/BackButton";
 import { completedRatio, eyzflowWatchHistoryStore, WatchProgressRecorder, type WatchProgressStore } from "../lib/watch-progress";
 import { condenseRecapSlides, loadRecap, recapLabels, recapLanguages, slidesUpTo, type Recap } from "../lib/recap";
 import { isLongBreak, RECAP_PROMINENT_SECONDS, recapOffer } from "../lib/recap-offer";
@@ -152,6 +153,13 @@ export type EYZFlowPlayerProps = {
   onEpisodeChange?: (episode: EpisodeItem, context: EpisodeChangeContext) => void;
   /** The film's title, shown on the TV and in the Cast media controls while casting. */
   title?: string;
+  /**
+   * Shows a back button at the top left, before the title, that calls this: the app's way out of the player (e.g.
+   * `router.back()`). It fades with the controls, and stays during an ad or an error.
+   */
+  onBack?: () => void;
+  /** The back button's accessible name and tooltip, in the app's language. Default "Back". */
+  backLabel?: string;
   /** The film's poster image URL, shown on the TV and in the Cast media controls while casting. */
   poster?: string;
   /**
@@ -256,6 +264,8 @@ export function EYZFlowPlayer({
   episodes: episodesProp,
   onEpisodeChange,
   title,
+  onBack,
+  backLabel = "Back",
   poster,
   preferredAudioLanguage,
   preferredSubtitleLanguage,
@@ -1128,6 +1138,12 @@ export function EYZFlowPlayer({
           video={openedRecap.video ? (openedRecap.episodes ? episodeControl : recapVideo.control) : undefined}
         />
       )}
+      {onBack && !barShown && !recapShownSlides && (
+        // No control bar (an ad, an error): the way out stays.
+        <div className="eyz-topbar eyz-topbar--back-only">
+          <BackButton label={backLabel} onBack={onBack} />
+        </div>
+      )}
       {barShown && (
         <ControlBar
           playing={playing}
@@ -1175,6 +1191,7 @@ export function EYZFlowPlayer({
           episodes={neighbours.current && seriesEpisodes.length > 1 ? { label: episodeTexts.episodes, onOpen: () => setEpisodesOpen(true) } : undefined}
           onScrub={setScrubbing}
           title={displayTitle}
+          back={onBack ? { label: backLabel, onBack } : undefined}
           seek={
             seekButtonsOn
               ? {

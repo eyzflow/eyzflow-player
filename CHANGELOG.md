@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `onBack` shows a back button at the top left, before the title, in a glass circle the height of the buttons on the
+  right; `backLabel` names it (default "Back"). It fades with the controls, and stays during an ad or an error, when
+  there is no control bar. Apps that drew their own back button and title over the player can drop them.
+
 ## 0.16.1
 
 - Paused mid-film there is one play button, the one in the panel (narrow players keep theirs in the middle). The large
