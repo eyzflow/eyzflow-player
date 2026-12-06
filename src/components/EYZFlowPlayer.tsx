@@ -1086,12 +1086,6 @@ export function EYZFlowPlayer({
         </button>
       ) : (
         <>
-          {pausedMidway && (
-            // Wide players only: narrow ones have play in the middle buttons.
-            <button type="button" className="eyz-big-play eyz-big-play--paused" onClick={togglePlay} aria-label="Play">
-              <Icon name="play" size={44} />
-            </button>
-          )}
           {controlsActive && seekButtonsOn && (
             <SeekButtons
               seconds={steps.buttons}

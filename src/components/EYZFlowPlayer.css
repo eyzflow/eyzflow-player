@@ -837,8 +837,11 @@
   box-shadow: var(--eyz-focus);
 }
 
-.eyz-btn--active {
-  background: rgba(255, 255, 255, 0.14);
+/* A toggle that is on (captions, casting): filled white with a dark icon, like the play button. */
+.eyz-btn--active,
+.eyz-btn--active:hover {
+  background: var(--eyz-text);
+  color: var(--eyz-bg);
 }
 
 /* Play / pause in the panel: the one solid button. */
@@ -911,24 +914,6 @@
   left: auto;
   right: 0;
   transform: none;
-}
-
-/* CC: accent underline when captions are on */
-.eyz-btn--cc::before {
-  content: "";
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 7px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--eyz-accent);
-  transform: scaleX(0);
-  transition: transform 0.15s cubic-bezier(0.4, 0, 1, 1);
-}
-
-.eyz-btn--cc.eyz-btn--active::before {
-  transform: scaleX(1);
 }
 
 /* Settings: lit while its menu is open */
@@ -1331,7 +1316,7 @@
   z-index: 5;
 }
 
-/* Paused mid-film: the picture dims a little behind the play button. Gone while looking for a frame. */
+/* Paused mid-film: the picture dims a little behind the controls. Gone while looking for a frame. */
 .eyz-pause-scrim {
   position: absolute;
   inset: 0;
@@ -1386,11 +1371,6 @@
 .eyz-big-play:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px var(--eyz-accent-hover), 0 20px 60px rgba(0, 0, 0, 0.4);
-}
-
-.eyz-player--middle-hidden .eyz-big-play--paused {
-  opacity: 0;
-  pointer-events: none;
 }
 
 .eyz-flash {
@@ -1551,8 +1531,7 @@
     display: flex;
   }
 
-  .eyz-player--middle-transport .eyz-controls-center,
-  .eyz-player--middle-transport .eyz-big-play--paused {
+  .eyz-player--middle-transport .eyz-controls-center {
     display: none;
   }
 
