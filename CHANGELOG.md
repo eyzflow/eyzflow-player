@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.17.0
 
 - `onBack` shows a back button at the top left, before the title, in a glass circle the height of the buttons on the
   right; `backLabel` names it (default "Back"). It fades with the controls, and stays during an ad or an error, when
