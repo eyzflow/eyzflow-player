@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.1
+
+- Paused mid-film there is one play button, the one in the panel (narrow players keep theirs in the middle). The large
+  play button in the middle of the picture now shows only before the film starts.
+- A toggle that is on (subtitles, casting) is a filled white button with a dark icon instead of an accent underline.
+
 ## 0.16.0
 
 - Frosted glass controls. The film's title and a glass group of buttons (subtitles, settings, picture in picture,
