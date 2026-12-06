@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.18.0
 
 - Subtitle size in Settings: Small, Medium, Large or Extra large, remembered in the viewer's browser. Shown when the
   stream has subtitles.
