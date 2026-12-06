@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.16.1
 
 - Paused mid-film there is one play button, the one in the panel (narrow players keep theirs in the middle). The large
   play button in the middle of the picture now shows only before the film starts.
