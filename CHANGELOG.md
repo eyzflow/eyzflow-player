@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.16.0
+
+- Frosted glass controls. The film's title and a glass group of buttons (subtitles, settings, picture in picture,
+  AirPlay, Cast, fullscreen) sit at the top; a glass panel at the bottom holds the time played and the time left
+  either side of the seek bar, then volume, back / play / forward, and Recap, Episodes and Next episode. Settings opens
+  downward under the top buttons. Paused mid-film, the picture dims behind a large play button. Narrow players
+  (900 px and below) keep back / play / forward in the middle of the picture; short ones (under 340 px) keep them in
+  the panel. Icons are line icons; the glass tint follows `theme.controlsBarColor`, and `theme.controlsScale` sizes
+  the new controls. Existing `eyz-*` classes stay; new ones include `eyz-topbar`, `eyz-controls-panel`, `eyz-next`
+  and `eyz-pause-scrim`. Apps that restyled the old bottom bar should check their overrides.
+- While dragging the seek bar, and after a key seek until the pointer moves, the middle buttons fade so the frame is
+  visible.
+
 ## 0.15.1
 
 - Autoplay starts muted when the browser refuses sound (EYF-598). Chrome and others refuse to start a video with sound

@@ -9,6 +9,8 @@ type Props = {
   onSeek: (s: number) => void;
   /** The preview at a time; without it the bar shows no preview. */
   getThumbnail?: (time: number) => Promise<ShakaThumbnail | null>;
+  /** True when a drag on the bar starts, false when it ends. */
+  onScrub?: (active: boolean) => void;
 };
 
 /** Width a preview tile is drawn at when the sprite's size is known; otherwise tiles keep their own size. */
@@ -16,7 +18,7 @@ const PREVIEW_WIDTH = 176;
 
 type Preview = { time: number; x: number; thumbnail: ShakaThumbnail | null };
 
-export function SeekBar({ currentTime, duration, buffered, onSeek, getThumbnail }: Props) {
+export function SeekBar({ currentTime, duration, buffered, onSeek, getThumbnail, onScrub }: Props) {
   const pct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
   const bufPct = duration > 0 ? (buffered / duration) * 100 : 0;
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -55,6 +57,19 @@ export function SeekBar({ currentTime, duration, buffered, onSeek, getThumbnail 
     [getThumbnail, duration],
   );
 
+  // The drag can end outside the bar, so its end is heard on the window.
+  const startScrub = useCallback(() => {
+    if (!onScrub) return;
+    onScrub(true);
+    const end = () => {
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      onScrub(false);
+    };
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  }, [onScrub]);
+
   const hidePreview = useCallback(() => {
     requestRef.current++;
     setPreview(null);
@@ -71,7 +86,10 @@ export function SeekBar({ currentTime, duration, buffered, onSeek, getThumbnail 
       className="eyz-seekbar-wrap"
       ref={wrapRef}
       onPointerMove={(e) => showPreview(e.clientX)}
-      onPointerDown={(e) => showPreview(e.clientX)}
+      onPointerDown={(e) => {
+        showPreview(e.clientX);
+        if (e.button === 0) startScrub();
+      }}
       onPointerLeave={hidePreview}
       onPointerUp={(e) => {
         if (e.pointerType !== "mouse") hidePreview();

@@ -3,7 +3,8 @@ import type { PlayerFeatures } from "../../lib/config-types";
 import type { AudioOption } from "../../lib/media-tracks";
 import { PlayPauseButton } from "./PlayPauseButton";
 import { SeekBar } from "./SeekBar";
-import { TimeDisplay } from "./TimeDisplay";
+import { ElapsedTime, RemainingTime } from "./TimeDisplay";
+import { SeekStepButton } from "./SeekButtons";
 import { VolumeControl } from "./VolumeControl";
 import { CaptionsButton } from "./CaptionsButton";
 import { SettingsMenu } from "./SettingsMenu";
@@ -51,6 +52,12 @@ type Props = {
   onMenuOpenChange?: (open: boolean) => void;
   /** The seek bar preview at a time; absent without a thumbnails track. */
   getThumbnail?: (time: number) => Promise<ShakaThumbnail | null>;
+  /** A drag on the seek bar started (true) or ended (false). */
+  onScrub?: (active: boolean) => void;
+  /** The film's title, at the top left. */
+  title?: string;
+  /** Back and forward in the panel: how far, and the steps. Absent: no buttons. */
+  seek?: { seconds: number; onBack: () => void; onForward: () => void };
 };
 
 export function ControlBar({
@@ -68,46 +75,15 @@ export function ControlBar({
   recap,
   nextEpisode,
   episodes,
+  onScrub,
+  title,
+  seek,
 }: Props) {
   return (
-    <div className="eyz-controls">
-      <SeekBar currentTime={currentTime} duration={duration} buffered={buffered} onSeek={onSeek} getThumbnail={getThumbnail} />
-      <div className="eyz-controls-row">
-        <div className="eyz-controls-left">
-          <PlayPauseButton playing={playing} onClick={playing ? onPause : onPlay} />
-          <VolumeControl volume={volume} muted={muted} onMute={onMute} onVolume={onVolume} />
-          <TimeDisplay currentTime={currentTime} duration={duration} />
-        </div>
-        <div className="eyz-controls-right">
-          {nextEpisode && (
-            <div className="eyz-next-episode">
-              <button type="button" className="eyz-btn eyz-btn--next-episode" onClick={nextEpisode.onPlay} aria-label={`${nextEpisode.label}: ${nextEpisode.badge} ${nextEpisode.title}`.trim()}>
-                <Icon name="skipNext" />
-              </button>
-              <div className="eyz-next-episode__card" aria-hidden="true">
-                <span className="eyz-next-episode__label">{nextEpisode.label}</span>
-                <div className="eyz-next-episode__body">
-                  {nextEpisode.image && <img className="eyz-next-episode__image" src={nextEpisode.image} alt="" loading="lazy" />}
-                  <div className="eyz-next-episode__text">
-                    <span className="eyz-next-episode__title">
-                      {nextEpisode.badge && <b>{nextEpisode.badge}</b>} {nextEpisode.title}
-                    </span>
-                    {nextEpisode.description && <span className="eyz-next-episode__description">{nextEpisode.description}</span>}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-          {episodes && (
-            <button type="button" className="eyz-btn eyz-btn--episodes" onClick={episodes.onOpen} aria-label={episodes.label} data-tooltip={episodes.label}>
-              <Icon name="episodes" />
-            </button>
-          )}
-          {recap && (
-            <button type="button" className="eyz-btn eyz-btn--recap" onClick={recap.onOpen} aria-label={recap.label} data-tooltip={recap.label}>
-              <Icon name="recap" />
-            </button>
-          )}
+    <>
+      <div className="eyz-topbar">
+        {title ? <div className="eyz-topbar__title" title={title}>{title}</div> : <span />}
+        <div className="eyz-topbar__actions eyz-glass">
           {features.captions && textTracks.length > 0 && (
             <CaptionsButton visible={captionsVisible} onToggle={onToggleCaptions} />
           )}
@@ -138,6 +114,71 @@ export function ControlBar({
           <FullscreenButton containerRef={containerRef} />
         </div>
       </div>
-    </div>
+      <div className="eyz-controls">
+        <div className="eyz-controls-panel eyz-glass">
+          <div className="eyz-controls-seek">
+            <ElapsedTime currentTime={currentTime} />
+            <SeekBar currentTime={currentTime} duration={duration} buffered={buffered} onSeek={onSeek} getThumbnail={getThumbnail} onScrub={onScrub} />
+            <RemainingTime currentTime={currentTime} duration={duration} />
+          </div>
+          <div className="eyz-controls-row">
+            <div className="eyz-controls-left">
+              <VolumeControl volume={volume} muted={muted} onMute={onMute} onVolume={onVolume} />
+            </div>
+            <div className="eyz-controls-center">
+              {seek && (
+                <SeekStepButton direction="back" seconds={seek.seconds} onStep={seek.onBack} className="eyz-btn eyz-btn--step" iconSize={28} />
+              )}
+              <PlayPauseButton playing={playing} onClick={playing ? onPause : onPlay} />
+              {seek && (
+                <SeekStepButton direction="forward" seconds={seek.seconds} onStep={seek.onForward} className="eyz-btn eyz-btn--step" iconSize={28} />
+              )}
+            </div>
+            <div className="eyz-controls-right">
+              {recap && (
+                <button type="button" className="eyz-btn eyz-btn--recap" onClick={recap.onOpen} aria-label={recap.label} data-tooltip={recap.label}>
+                  <Icon name="recap" />
+                </button>
+              )}
+              {episodes && (
+                <button type="button" className="eyz-btn eyz-btn--episodes" onClick={episodes.onOpen} aria-label={episodes.label} data-tooltip={episodes.label}>
+                  <Icon name="episodes" />
+                </button>
+              )}
+              {nextEpisode && (
+                <div className="eyz-next-episode">
+                  <button
+                    type="button"
+                    className="eyz-next"
+                    onClick={nextEpisode.onPlay}
+                    aria-label={`${nextEpisode.label}: ${nextEpisode.badge} ${nextEpisode.title}`.trim()}
+                  >
+                    <span
+                      className="eyz-next__poster"
+                      aria-hidden="true"
+                      style={nextEpisode.image ? { backgroundImage: `url("${nextEpisode.image.replace(/"/g, "%22")}")` } : undefined}
+                    />
+                    <span className="eyz-next__label">{nextEpisode.label}</span>
+                    <Icon name="skipNext" size={18} />
+                  </button>
+                  <div className="eyz-next-episode__card" aria-hidden="true">
+                    <span className="eyz-next-episode__label">{nextEpisode.label}</span>
+                    <div className="eyz-next-episode__body">
+                      {nextEpisode.image && <img className="eyz-next-episode__image" src={nextEpisode.image} alt="" loading="lazy" />}
+                      <div className="eyz-next-episode__text">
+                        <span className="eyz-next-episode__title">
+                          {nextEpisode.badge && <b>{nextEpisode.badge}</b>} {nextEpisode.title}
+                        </span>
+                        {nextEpisode.description && <span className="eyz-next-episode__description">{nextEpisode.description}</span>}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
