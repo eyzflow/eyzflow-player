@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.0
+
+- The recap's controls match the frosted glass player: sound and close in a glass group at the top right; back,
+  play / pause and forward in a glass group with play the solid white button; Continue watching a glass pill that turns
+  solid white when the recap ends (it was outlined, then purple).
+
 ## 0.18.0
 
 - Subtitle size in Settings: Small, Medium, Large or Extra large, remembered in the viewer's browser. Shown when the

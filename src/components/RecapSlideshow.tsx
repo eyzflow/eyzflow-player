@@ -150,6 +150,7 @@ export function RecapSlideshow({ recap, slides, onClose, video }: Props) {
           <span className="eyz-recap__eyebrow">{labels.recap}</span>
           {recap.title && <span className="eyz-recap__title">{recap.title}</span>}
         </div>
+        <div className="eyz-recap__actions eyz-glass">
         {video && (
           <button
             type="button"
@@ -165,6 +166,7 @@ export function RecapSlideshow({ recap, slides, onClose, video }: Props) {
         <button type="button" className="eyz-recap__icon-btn eyz-recap__close" onClick={onClose} aria-label={labels.close} title={labels.close}>
           <Icon name="close" size={22} />
         </button>
+        </div>
       </header>
 
       <div
@@ -198,6 +200,7 @@ export function RecapSlideshow({ recap, slides, onClose, video }: Props) {
       </div>
 
       <footer className="eyz-recap__nav">
+        <div className="eyz-recap__transport eyz-glass">
         <button
           type="button"
           className="eyz-recap__icon-btn"
@@ -210,7 +213,7 @@ export function RecapSlideshow({ recap, slides, onClose, video }: Props) {
         </button>
         <button
           type="button"
-          className="eyz-recap__icon-btn"
+          className="eyz-recap__icon-btn eyz-recap__play"
           onClick={() => {
             if (done) {
               go(0);
@@ -232,7 +235,8 @@ export function RecapSlideshow({ recap, slides, onClose, video }: Props) {
         >
           <Icon name="chevronRight" />
         </button>
-        <button type="button" className={`eyz-recap__continue${done ? " eyz-recap__continue--done" : ""}`} onClick={onClose} aria-label={labels.continueWatching}>
+        </div>
+        <button type="button" className={`eyz-recap__continue eyz-glass${done ? " eyz-recap__continue--done" : ""}`} onClick={onClose} aria-label={labels.continueWatching}>
           <Icon name="play" size={20} />
           <span>{labels.continueWatching}</span>
         </button>
