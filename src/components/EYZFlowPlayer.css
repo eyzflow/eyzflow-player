@@ -1987,10 +1987,15 @@
   overflow-wrap: anywhere;
 }
 
-/* The speaker (recap with video) sits beside the close button, on the right. */
-.eyz-recap__sound {
+/* Sound (recap with video) and close: a glass group at the top right, like the player's top buttons. */
+.eyz-recap__actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 2px;
   margin-left: auto;
-  margin-right: -8px;
+  padding: 3px;
+  border-radius: 999px;
 }
 
 /* The space between header and buttons, so the buttons stay at the bottom. */
@@ -2001,64 +2006,94 @@
 .eyz-recap__nav {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
+}
+
+/* Back, play / pause and forward: a glass group, play the one solid button, like the player's panel. */
+.eyz-recap__transport {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
 }
 
 .eyz-recap__icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
   color: var(--eyz-text);
   cursor: pointer;
-  transition: background var(--eyz-transition), opacity var(--eyz-transition);
+  transition: background var(--eyz-transition), opacity var(--eyz-transition), transform 0.1s ease;
 }
 
 .eyz-recap__icon-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--eyz-hover);
+}
+
+.eyz-recap__icon-btn:active:not(:disabled) {
+  transform: scale(0.94);
 }
 
 .eyz-recap__icon-btn:disabled {
   opacity: 0.35;
-  cursor: default;
+  cursor: not-allowed;
 }
 
+.eyz-recap__play,
+.eyz-recap__play:hover:not(:disabled) {
+  width: 52px;
+  height: 52px;
+  background: var(--eyz-text);
+  color: var(--eyz-bg);
+}
+
+.eyz-recap__play:hover:not(:disabled) {
+  transform: scale(1.04);
+}
+
+/* Continue watching: a glass pill, solid white once the recap has ended. */
 .eyz-recap__continue {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   margin-left: auto;
-  padding: 9px 18px 9px 14px;
-  border: 1px solid color-mix(in srgb, var(--eyz-text) 45%, transparent);
-  border-radius: calc(var(--eyz-border-radius, 10px) * 0.6);
-  background: transparent;
+  height: 48px;
+  padding: 0 20px 0 16px;
+  border-radius: 999px;
   color: var(--eyz-text);
   font: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  transition: background var(--eyz-transition), border-color var(--eyz-transition);
+  transition: background var(--eyz-transition), color var(--eyz-transition), transform 0.1s ease;
 }
 
-.eyz-recap__continue:hover,
-.eyz-recap__continue--done {
-  border-color: var(--eyz-accent);
-  background: var(--eyz-accent);
+.eyz-recap__continue:hover {
+  background: var(--eyz-glass-strong);
 }
 
+.eyz-recap__continue:active {
+  transform: scale(0.97);
+}
+
+.eyz-recap__continue--done,
 .eyz-recap__continue--done:hover {
-  background: var(--eyz-accent-hover);
+  border-color: transparent;
+  background: var(--eyz-text);
+  color: var(--eyz-bg);
 }
 
 .eyz-recap__icon-btn:focus-visible,
 .eyz-recap__continue:focus-visible {
-  outline: 2px solid var(--eyz-accent-hover);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--eyz-focus);
 }
 
 /* Recap with video: the film's own <video> lies over the front photo, between the photo stack and the text. The
@@ -2166,7 +2201,9 @@
   }
 
   .eyz-recap__continue {
-    padding: 9px 12px;
+    width: 48px;
+    padding: 0;
+    justify-content: center;
   }
 }
 
