@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.19.0
 
 - The recap's controls match the frosted glass player: sound and close in a glass group at the top right; back,
   play / pause and forward in a glass group with play the solid white button; Continue watching a glass pill that turns
