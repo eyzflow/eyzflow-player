@@ -8,9 +8,22 @@
   --eyz-text: #fafafa;
   --eyz-muted: #737373;
   --eyz-border-radius: 10px;
-  --eyz-track-bg: rgba(255, 255, 255, 0.2);
-  --eyz-track-buf: rgba(255, 255, 255, 0.4);
+  --eyz-track-bg: rgba(255, 255, 255, 0.16);
+  --eyz-track-buf: rgba(255, 255, 255, 0.28);
   --eyz-transition: 0.18s ease;
+
+  /* Frosted glass: the theme's bar colour, see-through, over a blur of the picture. The tint alone keeps text
+     readable where the blur has nothing to sample (protected video on some browsers). */
+  --eyz-glass: rgba(24, 24, 30, 0.6);
+  --eyz-glass: color-mix(in srgb, var(--eyz-bar) 62%, transparent);
+  --eyz-glass-strong: rgba(24, 24, 30, 0.82);
+  --eyz-glass-strong: color-mix(in srgb, var(--eyz-bar) 88%, transparent);
+  --eyz-glass-border: rgba(255, 255, 255, 0.1);
+  --eyz-glass-blur: blur(24px) saturate(140%);
+  --eyz-text-muted: rgba(255, 255, 255, 0.72);
+  --eyz-text-muted: color-mix(in srgb, var(--eyz-text) 72%, transparent);
+  --eyz-hover: rgba(255, 255, 255, 0.12);
+  --eyz-focus: 0 0 0 2px var(--eyz-accent-hover);
 
   position: relative;
   width: 100%;
@@ -19,10 +32,44 @@
   background: var(--eyz-bg);
   border-radius: var(--eyz-border-radius);
   overflow: hidden;
-  font-family: "Roboto", "YouTube Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
-  font-size: 13px;
+  font-family: Inter, "SF Pro Text", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 14px;
   color: var(--eyz-text);
   user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.eyz-player *,
+.eyz-player *::before,
+.eyz-player *::after {
+  box-sizing: border-box;
+}
+
+/* Space around the controls, and the height they take at the bottom (subtitles and buttons keep above it). Set on
+   the player's children: container units and container queries measure the player only from inside it. */
+.eyz-player > * {
+  --eyz-inset: clamp(12px, 2.8cqw, 40px);
+  --eyz-panel-h: calc(62px + 56px * var(--eyz-cs, 1));
+  --eyz-controls-h: calc(var(--eyz-panel-h) + var(--eyz-inset));
+  --eyz-float-bottom: 24px;
+}
+
+.eyz-player--bar > * {
+  --eyz-float-bottom: calc(var(--eyz-controls-h) + 12px);
+}
+
+/* The glass surface: panels, the top button group, menus. */
+.eyz-glass {
+  background: var(--eyz-glass);
+  border: 1px solid var(--eyz-glass-border);
+  -webkit-backdrop-filter: var(--eyz-glass-blur);
+  backdrop-filter: var(--eyz-glass-blur);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .eyz-glass {
+    background: var(--eyz-glass-strong);
+  }
 }
 
 .eyz-player--fill {
@@ -60,11 +107,11 @@
 /* ── Countdown before a mid-roll ("Ad in 5"): a corner notice that never takes clicks or focus ── */
 .eyz-ad-countdown {
   position: absolute;
-  right: 16px;
-  bottom: 72px;
+  right: var(--eyz-inset);
+  bottom: var(--eyz-float-bottom);
   z-index: 15;
   padding: 6px 12px;
-  border-radius: calc(var(--eyz-border-radius, 10px) * 0.6);
+  border-radius: 999px;
   background: rgba(0, 0, 0, 0.72);
   color: #fff;
   font-size: 13px;
@@ -78,20 +125,23 @@
    controls are. Sits where the countdown does; a countdown at the same time moves above it. ── */
 .eyz-skip-signal {
   position: absolute;
-  right: 16px;
-  bottom: 72px;
+  right: var(--eyz-inset);
+  bottom: var(--eyz-float-bottom);
   z-index: 16;
-  padding: 9px 18px;
-  /* Colors from the player config's theme: the control bar's background and text, the accent on hover. */
-  border: 1px solid color-mix(in srgb, var(--eyz-text) 55%, transparent);
-  border-radius: calc(var(--eyz-border-radius, 10px) * 0.6);
-  background: var(--eyz-bar);
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--eyz-glass-border);
+  border-radius: 999px;
+  /* Colors from the player config's theme: the bar's colour as glass, the accent on hover. */
+  background: var(--eyz-glass);
+  -webkit-backdrop-filter: var(--eyz-glass-blur);
+  backdrop-filter: var(--eyz-glass-blur);
   color: var(--eyz-text);
   font: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  transition: background var(--eyz-transition), border-color var(--eyz-transition);
+  transition: background var(--eyz-transition), border-color var(--eyz-transition), bottom var(--eyz-transition);
 }
 
 .eyz-skip-signal:hover {
@@ -100,25 +150,27 @@
 }
 
 .eyz-skip-signal:focus-visible {
-  outline: 2px solid var(--eyz-accent-hover);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--eyz-focus);
 }
 
 /* ── "Turn sound on": the browser refused to start with sound, so the video started muted. Shaped like the skip
    button, at the bottom left so the two never cover each other. ── */
 .eyz-unmute {
   position: absolute;
-  left: 16px;
-  bottom: 72px;
+  left: var(--eyz-inset);
+  bottom: var(--eyz-float-bottom);
   z-index: 16;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 8px 16px 8px 12px;
-  border: 1px solid color-mix(in srgb, var(--eyz-text) 55%, transparent);
-  border-radius: calc(var(--eyz-border-radius, 10px) * 0.6);
-  background: var(--eyz-bar);
+  min-height: 44px;
+  padding: 0 18px 0 14px;
+  border: 1px solid var(--eyz-glass-border);
+  border-radius: 999px;
+  background: var(--eyz-glass);
+  -webkit-backdrop-filter: var(--eyz-glass-blur);
+  backdrop-filter: var(--eyz-glass-blur);
   color: var(--eyz-text);
   font: inherit;
   font-size: 14px;
@@ -133,8 +185,8 @@
 }
 
 .eyz-unmute:focus-visible {
-  outline: 2px solid var(--eyz-accent-hover);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--eyz-focus);
 }
 
 /* ── The Recap button: shaped like the skip button, with the recap icon, at the same place (the two never show
@@ -142,16 +194,19 @@
    larger, in the accent colour, with a soft pulse. ── */
 .eyz-recap-offer {
   position: absolute;
-  right: 16px;
-  bottom: 72px;
+  right: var(--eyz-inset);
+  bottom: var(--eyz-float-bottom);
   z-index: 16;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px 8px 12px;
-  border: 1px solid color-mix(in srgb, var(--eyz-text) 55%, transparent);
-  border-radius: calc(var(--eyz-border-radius, 10px) * 0.6);
-  background: var(--eyz-bar);
+  min-height: 44px;
+  padding: 0 18px 0 14px;
+  border: 1px solid var(--eyz-glass-border);
+  border-radius: 999px;
+  background: var(--eyz-glass);
+  -webkit-backdrop-filter: var(--eyz-glass-blur);
+  backdrop-filter: var(--eyz-glass-blur);
   color: var(--eyz-text);
   font: inherit;
   font-size: 14px;
@@ -167,12 +222,13 @@
 }
 
 .eyz-recap-offer:focus-visible {
-  outline: 2px solid var(--eyz-accent-hover);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--eyz-focus);
 }
 
 .eyz-recap-offer--prominent {
-  padding: 11px 20px 11px 16px;
+  min-height: 50px;
+  padding: 0 22px 0 18px;
   font-size: 16px;
   border-color: var(--eyz-accent);
   background: var(--eyz-accent);
@@ -203,8 +259,9 @@
   }
 }
 
-.eyz-skip-signal ~ .eyz-ad-countdown {
-  bottom: 120px;
+.eyz-skip-signal ~ .eyz-ad-countdown,
+.eyz-recap-offer ~ .eyz-ad-countdown {
+  bottom: calc(var(--eyz-float-bottom) + 56px);
 }
 
 /* ── The app's overlay (renderOverlay) at a signal or after the end: over the video and subtitles, under the control
@@ -217,8 +274,8 @@
   transition: bottom var(--eyz-transition);
 }
 
-.eyz-player:not(.eyz-player--hide-controls) .eyz-signal-overlay {
-  bottom: 72px;
+.eyz-player--bar .eyz-signal-overlay {
+  bottom: var(--eyz-controls-h);
 }
 
 .eyz-signal-overlay > * {
@@ -300,7 +357,7 @@
   position: relative;
   display: block;
   aspect-ratio: 16 / 9;
-  border-radius: calc(var(--eyz-border-radius, 10px) * 0.8);
+  border-radius: 14px;
   background-color: rgba(255, 255, 255, 0.08);
   background-size: cover;
   background-position: center;
@@ -346,8 +403,9 @@
 
 .eyz-end-screen__play,
 .eyz-end-screen__cancel {
-  padding: 9px 18px;
-  border-radius: calc(var(--eyz-border-radius, 10px) * 0.6);
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 14px;
   font: inherit;
   font-size: 14px;
   font-weight: 600;
@@ -364,9 +422,13 @@
 }
 
 .eyz-end-screen__cancel {
-  border: 1px solid color-mix(in srgb, var(--eyz-text) 45%, transparent);
-  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
   color: var(--eyz-text);
+}
+
+.eyz-end-screen__cancel:hover {
+  background: var(--eyz-hover);
 }
 
 .eyz-end-screen__play:focus-visible,
@@ -519,9 +581,10 @@
 
 .eyz-overlay--error p {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.5;
   color: #e4e4e7;
-  max-width: 280px;
+  max-width: 320px;
 }
 
 /* Loading spinner */
@@ -529,53 +592,147 @@
   to { transform: rotate(360deg); }
 }
 .eyz-spinner {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border: 3px solid rgba(255, 255, 255, 0.15);
   border-top-color: var(--eyz-accent);
   border-radius: 50%;
   animation: eyz-spin 0.75s linear infinite;
 }
 
-/* ── Controls bar ──
-   YouTube-style: a thin full-width progress bar over a 48px row of plain
-   white icons, on a soft bottom gradient. */
+/* ── Controls ──
+   Frosted glass: the title and a group of buttons at the top, and at the bottom a panel with the seek bar between the
+   times, then volume, back / play / forward and up next. Both fade out together while the video plays. */
 .eyz-player:focus-visible {
   outline: none;
 }
 
+.eyz-topbar,
 .eyz-controls {
   position: absolute;
-  bottom: 0;
   left: 0;
   right: 0;
   z-index: 20;
-  padding: 0 12px;
-  display: flex;
-  flex-direction: column;
+  padding: var(--eyz-inset);
+  /* The layer lets clicks through to the video (play/pause); its buttons take them. */
+  pointer-events: none;
   transition: opacity 0.25s cubic-bezier(0, 0, 0.2, 1);
 }
 
+.eyz-topbar > *,
+.eyz-controls > * {
+  pointer-events: auto;
+}
+
+/* Soft shade behind the controls, so they read over a bright picture. */
+.eyz-topbar::before,
 .eyz-controls::before {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
-  height: 160px;
-  background: linear-gradient(
-    to top,
-    rgba(0, 0, 0, 0.75) 0%,
-    rgba(0, 0, 0, 0.45) 40%,
-    rgba(0, 0, 0, 0.12) 75%,
-    transparent 100%
-  );
-  pointer-events: none;
   z-index: -1;
+  pointer-events: none;
 }
 
-.eyz-player--hide-controls .eyz-controls {
+.eyz-topbar {
+  top: 0;
+  /* Above the panel, so the settings menu hangs over it. */
+  z-index: 21;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.eyz-topbar::before {
+  top: 0;
+  height: 180%;
+  background: linear-gradient(180deg, rgba(10, 10, 14, 0.7) 0%, rgba(10, 10, 14, 0) 100%);
+}
+
+.eyz-topbar__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(15px, 1.8cqw, 26px);
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+.eyz-topbar__actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+}
+
+.eyz-controls {
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.eyz-controls::before {
+  bottom: 0;
+  height: 160%;
+  background: linear-gradient(0deg, rgba(10, 10, 14, 0.8) 0%, rgba(10, 10, 14, 0) 100%);
+}
+
+.eyz-controls-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 20px 12px;
+  border-radius: 24px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+
+.eyz-controls-seek {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.eyz-controls-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  min-height: calc(56px * var(--eyz-cs, 1));
+}
+
+.eyz-controls-left,
+.eyz-controls-center,
+.eyz-controls-right {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.eyz-controls-center {
+  gap: clamp(8px, 1.4cqw, 20px);
+}
+
+.eyz-controls-right {
+  justify-content: flex-end;
+}
+
+.eyz-player--hide-controls .eyz-topbar,
+.eyz-player--hide-controls .eyz-controls,
+.eyz-player--credits-shrunk .eyz-topbar {
   opacity: 0;
+}
+
+.eyz-player--hide-controls .eyz-topbar > *,
+.eyz-player--hide-controls .eyz-controls > *,
+.eyz-player--credits-shrunk .eyz-topbar > * {
   pointer-events: none;
 }
 
@@ -603,7 +760,7 @@
   gap: 12px;
   background: rgba(0, 0, 0, 0.72);
   color: var(--eyz-text);
-  font-size: 15px;
+  font-size: 16px;
   text-align: center;
   padding: 0 16px;
 }
@@ -611,7 +768,7 @@
 /* ── Subtitles ──
    Cues come from the hidden native text track and are rendered by the
    player itself. The layer sits below the controls (z-index) and its
-   bottom edge rises while the control bar is visible so cues never hide
+   bottom edge rises while the control panel is visible so cues never hide
    behind it. */
 .eyz-text-layer {
   position: absolute;
@@ -626,8 +783,8 @@
   transition: bottom var(--eyz-transition);
 }
 
-.eyz-player:not(.eyz-player--hide-controls) .eyz-text-layer {
-  bottom: 56px;
+.eyz-player--bar .eyz-text-layer {
+  bottom: var(--eyz-controls-h);
 }
 
 .eyz-cue {
@@ -644,22 +801,8 @@
   font-size: clamp(15px, 2.6vmin, 32px);
   line-height: 1.35;
   padding: 1px 10px;
-  border-radius: 4px;
+  border-radius: 6px;
   white-space: pre-wrap;
-}
-
-.eyz-controls-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 48px;
-}
-
-.eyz-controls-left,
-.eyz-controls-right {
-  display: flex;
-  align-items: center;
-  height: 100%;
 }
 
 /* ── Buttons ── */
@@ -668,44 +811,74 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: calc(44px * var(--eyz-cs, 1));
+  height: calc(44px * var(--eyz-cs, 1));
   padding: 0;
   background: transparent;
   border: none;
+  border-radius: 999px;
   color: var(--eyz-text);
-  opacity: 0.92;
   cursor: pointer;
   flex-shrink: 0;
-  transition: opacity 0.1s linear;
+  transition: background var(--eyz-transition), transform 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.eyz-btn svg {
-  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.5));
+.eyz-btn:hover {
+  background: var(--eyz-hover);
 }
 
-.eyz-btn:hover,
+.eyz-btn:active {
+  transform: scale(0.94);
+}
+
 .eyz-btn:focus-visible {
-  opacity: 1;
+  outline: none;
+  box-shadow: var(--eyz-focus);
 }
 
-.eyz-btn:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.8);
-  outline-offset: -6px;
-  border-radius: 8px;
+.eyz-btn--active {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* Play / pause in the panel: the one solid button. */
+.eyz-btn--primary {
+  width: calc(60px * var(--eyz-cs, 1));
+  height: calc(60px * var(--eyz-cs, 1));
+  background: var(--eyz-text);
+  color: var(--eyz-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.eyz-btn--primary:hover {
+  background: var(--eyz-text);
+  transform: scale(1.04);
+}
+
+.eyz-btn--primary:active {
+  transform: scale(0.96);
+}
+
+.eyz-btn--primary:focus-visible {
+  box-shadow: 0 0 0 3px var(--eyz-accent-hover), 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.eyz-btn--step {
+  width: calc(48px * var(--eyz-cs, 1));
+  height: calc(48px * var(--eyz-cs, 1));
 }
 
 /* Hover tooltip above the button */
 .eyz-btn[data-tooltip]::after {
   content: attr(data-tooltip);
   position: absolute;
-  bottom: calc(100% + 10px);
+  bottom: calc(100% + 12px);
   left: 50%;
   transform: translateX(-50%);
-  padding: 5px 9px;
-  border-radius: 4px;
-  background: rgba(28, 28, 28, 0.9);
-  color: #eee;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(20, 20, 26, 0.92);
+  color: #f4f4f7;
   font-size: 12px;
   font-weight: 500;
   line-height: 1.3;
@@ -720,7 +893,7 @@
   transition-delay: 0.3s;
 }
 
-.eyz-controls-left .eyz-btn[data-tooltip]:first-child::after {
+.eyz-controls-left .eyz-btn[data-tooltip]::after {
   left: 0;
   transform: none;
 }
@@ -731,15 +904,24 @@
   transform: none;
 }
 
+/* In the top group the tooltips hang below, flush with the button's right edge so they stay in the player. */
+.eyz-topbar .eyz-btn[data-tooltip]::after {
+  top: calc(100% + 12px);
+  bottom: auto;
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
 /* CC: accent underline when captions are on */
 .eyz-btn--cc::before {
   content: "";
   position: absolute;
-  left: 13px;
-  right: 13px;
-  bottom: 10px;
-  height: 3px;
-  border-radius: 3px;
+  left: 14px;
+  right: 14px;
+  bottom: 7px;
+  height: 2px;
+  border-radius: 2px;
   background: var(--eyz-accent);
   transform: scaleX(0);
   transition: transform 0.15s cubic-bezier(0.4, 0, 1, 1);
@@ -749,36 +931,34 @@
   transform: scaleX(1);
 }
 
-/* Settings gear turns while its menu is open */
-.eyz-btn--settings svg {
-  transition: transform 0.1s cubic-bezier(0.4, 0, 1, 1);
+/* Settings: lit while its menu is open */
+.eyz-btn--open {
+  background: rgba(255, 255, 255, 0.14);
 }
 
-.eyz-btn--open svg {
-  transform: rotate(30deg);
-}
-
-/* ── Time display ── */
+/* ── Times beside the seek bar ── */
 .eyz-time {
-  display: flex;
-  align-items: center;
-  font-size: 13px;
+  flex-shrink: 0;
+  min-width: 48px;
+  font-size: 14px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: #ddd;
+  color: var(--eyz-text);
   white-space: nowrap;
-  padding: 0 8px 0 4px;
-  text-shadow: 0 0 2px rgba(0, 0, 0, 0.5);
 }
 
-.eyz-time-sep {
-  white-space: pre;
+.eyz-time--remaining {
+  min-width: 56px;
+  text-align: right;
+  color: var(--eyz-text-muted);
 }
 
 /* ── Seekbar ── */
 .eyz-seekbar-wrap {
   position: relative;
-  height: 14px;
-  margin-bottom: -2px;
+  flex: 1;
+  min-width: 0;
+  height: 28px;
   display: flex;
   align-items: center;
   cursor: pointer;
@@ -789,8 +969,10 @@
   position: absolute;
   left: 0;
   right: 0;
-  height: 3px;
+  height: 6px;
+  border-radius: 999px;
   background: var(--eyz-track-bg);
+  overflow: hidden;
   pointer-events: none;
   transition: height 0.1s cubic-bezier(0.4, 0, 1, 1);
 }
@@ -802,6 +984,7 @@
   left: 0;
   top: 0;
   height: 100%;
+  border-radius: 999px;
 }
 
 .eyz-seekbar-buffered {
@@ -809,7 +992,7 @@
 }
 
 .eyz-seekbar-hover {
-  background: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.36);
 }
 
 .eyz-seekbar-filled {
@@ -819,37 +1002,41 @@
 .eyz-seekbar-scrubber {
   position: absolute;
   top: 50%;
-  width: 13px;
-  height: 13px;
-  margin-left: -6.5px;
-  margin-top: -6.5px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  margin-top: -8px;
   border-radius: 50%;
-  background: var(--eyz-accent);
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
   pointer-events: none;
-  transform: scale(0);
-  transition: transform 0.1s cubic-bezier(0.4, 0, 1, 1);
+  transition: transform 0.1s cubic-bezier(0.4, 0, 1, 1), box-shadow 0.1s ease;
 }
 
 .eyz-seekbar-wrap:hover .eyz-seekbar-track,
 .eyz-seekbar-wrap:focus-within .eyz-seekbar-track {
-  height: 5px;
+  height: 8px;
 }
 
-.eyz-seekbar-wrap:hover .eyz-seekbar-scrubber,
+.eyz-seekbar-wrap:hover .eyz-seekbar-scrubber {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--eyz-accent) 30%, transparent), 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
 .eyz-seekbar-wrap:focus-within .eyz-seekbar-scrubber {
-  transform: scale(1);
+  box-shadow: 0 0 0 4px var(--eyz-accent-hover), 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 
 .eyz-seekbar-tooltip {
   position: absolute;
-  bottom: calc(100% + 8px);
+  bottom: calc(100% + 10px);
   transform: translateX(-50%);
-  padding: 3px 8px;
-  border-radius: 4px;
-  background: rgba(28, 28, 28, 0.9);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(14, 14, 18, 0.85);
   color: #fff;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
   white-space: nowrap;
@@ -871,12 +1058,12 @@
 /* Seek bar preview: the thumbnail at the pointer, above the bar. */
 .eyz-seek-preview {
   position: absolute;
-  bottom: calc(100% + 8px);
+  bottom: calc(100% + 14px);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   pointer-events: none;
   z-index: 1;
 }
@@ -884,170 +1071,283 @@
 .eyz-seek-preview__image {
   background-color: #000;
   background-repeat: no-repeat;
-  border: 2px solid var(--eyz-text);
-  border-radius: calc(var(--eyz-border-radius) / 2);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 
 .eyz-seek-preview__time {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(14, 14, 18, 0.8);
   color: var(--eyz-text);
   font-size: 13px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 
-/* ── Volume: slider slides out on hover ── */
+/* ── Volume: button and slider ── */
 .eyz-volume {
   display: flex;
   align-items: center;
-  height: 100%;
+  gap: 4px;
 }
 
 .eyz-volume-panel {
-  width: 0;
-  height: 100%;
   display: flex;
   align-items: center;
-  overflow: hidden;
-  transition: width 0.2s cubic-bezier(0.4, 0, 1, 1);
-}
-
-.eyz-volume:hover .eyz-volume-panel,
-.eyz-volume:focus-within .eyz-volume-panel {
-  width: 60px;
-  padding-right: 4px;
 }
 
 .eyz-volume-slider {
-  width: 52px;
-  height: 3px;
-  margin: 0 4px 0 2px;
+  width: 110px;
+  height: 4px;
+  margin: 0 4px;
   appearance: none;
   background: linear-gradient(
     to right,
-    #fff 0%,
-    #fff var(--vol-pct, 100%),
-    rgba(255, 255, 255, 0.2) var(--vol-pct, 100%)
+    var(--eyz-text) 0%,
+    var(--eyz-text) var(--vol-pct, 100%),
+    rgba(255, 255, 255, 0.18) var(--vol-pct, 100%)
   );
-  border-radius: 2px;
+  border-radius: 999px;
   cursor: pointer;
   outline: none;
 }
 
+/* A taller hit area than the 4px line it draws. */
+.eyz-volume-slider::-webkit-slider-runnable-track {
+  height: 4px;
+}
+
 .eyz-volume-slider::-webkit-slider-thumb {
   appearance: none;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
   border-radius: 50%;
   background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
   cursor: pointer;
 }
 
 .eyz-volume-slider::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   border: none;
   border-radius: 50%;
   background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
   cursor: pointer;
 }
 
-/* ── Settings menu ── */
+.eyz-volume-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: var(--eyz-focus);
+}
+
+.eyz-volume-slider:focus-visible::-moz-range-thumb {
+  box-shadow: var(--eyz-focus);
+}
+
+/* ── Up next, at the panel's right ── */
+.eyz-next {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  height: 48px;
+  padding: 0 16px 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--eyz-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--eyz-transition);
+}
+
+.eyz-next:hover {
+  background: var(--eyz-hover);
+}
+
+.eyz-next:focus-visible {
+  outline: none;
+  box-shadow: var(--eyz-focus);
+}
+
+.eyz-next__poster {
+  flex-shrink: 0;
+  width: 52px;
+  height: 32px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.1);
+  background-size: cover;
+  background-position: center;
+}
+
+.eyz-next__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eyz-next svg {
+  flex-shrink: 0;
+}
+
+/* ── Settings menu: a glass panel below the top buttons ── */
 .eyz-settings {
   position: relative;
-  height: 100%;
 }
 
 .eyz-menu {
   position: absolute;
-  right: -48px;
-  bottom: calc(100% + 12px);
-  min-width: 250px;
-  max-height: min(400px, calc(56.25cqw - 80px));
-  padding: 8px 0;
-  border-radius: 12px;
-  background: rgba(28, 28, 28, 0.9);
-  backdrop-filter: blur(8px);
-  color: #eee;
+  right: 0;
+  top: calc(100% + 14px);
+  z-index: 1;
+  width: 340px;
+  max-width: calc(100cqw - 2 * var(--eyz-inset));
+  max-height: min(440px, calc(var(--eyz-player-h, 56.25cqw) - 2 * var(--eyz-inset) - 64px * var(--eyz-cs, 1)));
+  padding: 8px;
+  border-radius: 22px;
+  background: rgba(22, 22, 28, 0.97);
+  border: 1px solid var(--eyz-glass-border);
+  -webkit-backdrop-filter: var(--eyz-glass-blur);
+  backdrop-filter: var(--eyz-glass-blur);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+  color: var(--eyz-text);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  text-shadow: 0 0 2px rgba(0, 0, 0, 0.5);
-  animation: eyz-menu-in 0.12s ease-out;
+  animation: eyz-menu-in 0.14s ease-out;
 }
 
 @keyframes eyz-menu-in {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; transform: translateY(-6px); }
 }
 
 .eyz-menu-scroll {
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .eyz-menu-item,
 .eyz-menu-header {
   display: flex;
   align-items: center;
+  gap: 12px;
   width: 100%;
-  height: 40px;
-  padding: 0 12px 0 0;
+  min-height: 48px;
+  padding: 0 12px;
   border: none;
+  border-radius: 14px;
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .eyz-menu-item:hover,
-.eyz-menu-item:focus-visible,
-.eyz-menu-header:hover,
-.eyz-menu-header:focus-visible {
-  background: rgba(255, 255, 255, 0.1);
-  outline: none;
+.eyz-menu-header:hover {
+  background: var(--eyz-hover);
 }
 
-.eyz-menu-icon,
+.eyz-menu-item:focus-visible,
+.eyz-menu-header:focus-visible {
+  outline: none;
+  background: var(--eyz-hover);
+  box-shadow: inset 0 0 0 2px var(--eyz-accent-hover);
+}
+
+.eyz-menu-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.eyz-menu-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
 .eyz-menu-check {
   display: flex;
   justify-content: center;
-  width: 48px;
   flex-shrink: 0;
+  width: 24px;
+  color: var(--eyz-accent-hover);
 }
 
 .eyz-menu-label {
   flex: 1;
-  padding-right: 16px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.eyz-menu-option--selected .eyz-menu-label {
+  font-weight: 600;
+}
+
 .eyz-menu-value {
-  color: #ddd;
+  color: var(--eyz-text-muted);
   font-weight: 400;
+  white-space: nowrap;
 }
 
 .eyz-menu-chevron {
   display: flex;
-  margin-left: 4px;
-  margin-right: -6px;
+  color: var(--eyz-text-muted);
+}
+
+.eyz-menu-chevron svg {
+  width: 18px;
+  height: 18px;
 }
 
 .eyz-menu-header {
   gap: 8px;
-  padding-left: 12px;
-  margin-bottom: 8px;
-  height: 48px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-  font-size: 14px;
+  margin-bottom: 6px;
+  font-size: 16px;
+  font-weight: 650;
 }
 
-/* ── Click layer, big play button, centre flash ── */
+/* ── Click layer, pause shade, big play button, centre flash ── */
 .eyz-click-layer {
   position: absolute;
   inset: 0;
   z-index: 5;
+}
+
+/* Paused mid-film: the picture dims a little behind the play button. Gone while looking for a frame. */
+.eyz-pause-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: rgba(8, 8, 11, 0.4);
+  pointer-events: none;
+  animation: eyz-fade-in 0.25s ease both;
+  transition: opacity 0.2s ease;
+}
+
+.eyz-player--middle-hidden .eyz-pause-scrim {
+  opacity: 0;
+}
+
+@keyframes eyz-fade-in {
+  from { opacity: 0; }
 }
 
 .eyz-big-play {
@@ -1055,24 +1355,42 @@
   top: 50%;
   left: 50%;
   z-index: 18;
-  width: 68px;
-  height: 48px;
+  width: clamp(64px, 8cqw, 112px);
+  height: clamp(64px, 8cqw, 112px);
+  padding: 0 0 0 4px;
   transform: translate(-50%, -50%);
   display: flex;
   align-items: center;
   justify-content: center;
-  border: none;
-  border-radius: 14px;
-  background: rgba(33, 33, 33, 0.8);
-  color: #fff;
+  border: 1px solid var(--eyz-glass-border);
+  border-radius: 999px;
+  background: var(--eyz-glass);
+  -webkit-backdrop-filter: var(--eyz-glass-blur);
+  backdrop-filter: var(--eyz-glass-blur);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+  color: var(--eyz-text);
   cursor: pointer;
-  transition: background 0.1s cubic-bezier(0, 0, 0.2, 1);
+  transition: background 0.15s ease, transform 0.15s ease, opacity 0.2s ease;
 }
 
-.eyz-big-play:hover,
-.eyz-big-play:focus-visible {
+.eyz-big-play svg {
+  width: 44%;
+  height: 44%;
+}
+
+.eyz-big-play:hover {
   background: var(--eyz-accent);
+  transform: translate(-50%, -50%) scale(1.04);
+}
+
+.eyz-big-play:focus-visible {
   outline: none;
+  box-shadow: 0 0 0 3px var(--eyz-accent-hover), 0 20px 60px rgba(0, 0, 0, 0.4);
+}
+
+.eyz-player--middle-hidden .eyz-big-play--paused {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .eyz-flash {
@@ -1090,28 +1408,31 @@
 }
 
 .eyz-flash-icon {
-  width: 52px;
-  height: 52px;
+  width: 64px;
+  height: 64px;
   display: flex;
   align-items: center;
   justify-content: center;
+  border: 1px solid var(--eyz-glass-border);
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--eyz-glass);
+  -webkit-backdrop-filter: var(--eyz-glass-blur);
+  backdrop-filter: var(--eyz-glass-blur);
   color: #fff;
 }
 
 .eyz-flash-text {
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.5);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--eyz-glass);
   color: #fff;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 @keyframes eyz-flash {
   0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
 }
 
 .eyz-flash--left {
@@ -1122,27 +1443,30 @@
   left: 80%;
 }
 
-/* ── Back, play/pause and forward in the middle (as on iOS) ── */
+/* ── Back, play/pause and forward in the middle (narrow players) ── */
 .eyz-seek-buttons {
   position: absolute;
-  top: 50%;
+  /* Centred in the space between the top buttons and the panel. */
+  top: calc(50% - (var(--eyz-panel-h) - 50px * var(--eyz-cs, 1)) / 2);
   left: 50%;
   z-index: 18;
-  display: flex;
+  display: none;
   align-items: center;
-  gap: clamp(24px, 8cqw, 64px);
+  gap: clamp(24px, 8cqw, 48px);
   transform: translate(-50%, -50%);
   pointer-events: none;
   transition: opacity 0.25s cubic-bezier(0, 0, 0.2, 1);
 }
 
 .eyz-player--hide-controls .eyz-seek-buttons,
-.eyz-player--middle-hidden .eyz-seek-buttons {
+.eyz-player--middle-hidden .eyz-seek-buttons,
+.eyz-player--menu-open .eyz-seek-buttons {
   opacity: 0;
 }
 
 .eyz-player--hide-controls .eyz-seek-buttons > button,
-.eyz-player--middle-hidden .eyz-seek-buttons > button {
+.eyz-player--middle-hidden .eyz-seek-buttons > button,
+.eyz-player--menu-open .eyz-seek-buttons > button {
   pointer-events: none;
 }
 
@@ -1150,13 +1474,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: none;
+  padding: 0;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.45);
-  color: #fff;
+  color: var(--eyz-text);
   cursor: pointer;
   pointer-events: auto;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
   transition: background 0.1s cubic-bezier(0, 0, 0.2, 1), transform 0.1s cubic-bezier(0, 0, 0.2, 1);
   -webkit-tap-highlight-color: transparent;
 }
@@ -1164,21 +1486,28 @@
 .eyz-seek-buttons__step {
   width: 56px;
   height: 56px;
+  border: 1px solid var(--eyz-glass-border);
+  background: var(--eyz-glass);
+  -webkit-backdrop-filter: var(--eyz-glass-blur);
+  backdrop-filter: var(--eyz-glass-blur);
 }
 
 .eyz-seek-buttons__play {
   width: 72px;
   height: 72px;
+  border: none;
+  background: var(--eyz-text);
+  color: var(--eyz-bg) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
-.eyz-seek-buttons > button:hover,
+.eyz-seek-buttons__step:hover {
+  background: var(--eyz-glass-strong);
+}
+
 .eyz-seek-buttons > button:focus-visible {
-  background: rgba(0, 0, 0, 0.65);
   outline: none;
-}
-
-.eyz-seek-buttons > button:focus-visible {
-  box-shadow: 0 0 0 2px var(--eyz-accent);
+  box-shadow: 0 0 0 3px var(--eyz-accent-hover);
 }
 
 .eyz-seek-buttons > button:active {
@@ -1209,31 +1538,114 @@
   100% { transform: rotate(0); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .eyz-seek-buttons__icon--spin-back,
-  .eyz-seek-buttons__icon--spin-forward {
-    animation: none;
+/* ── Narrow players (phones, small embeds) ──
+   Back, play and forward move to the middle of the picture (unless the config turns them off), the volume slider
+   makes way (phones use their buttons) and the panel tightens to the seek bar and one row. */
+@container eyz-player (max-width: 900px) {
+  .eyz-player > * {
+    --eyz-inset: 16px;
+    --eyz-panel-h: calc(46px + 44px * var(--eyz-cs, 1));
   }
-}
 
-/* Phone width: the volume slider (phones use their buttons) and picture in picture make way, so subtitles,
-   settings, cast and fullscreen stay on screen. */
-@container eyz-player (max-width: 520px) {
-  .eyz-controls .eyz-volume-panel,
-  .eyz-controls .eyz-btn--pip {
+  .eyz-player--middle-transport .eyz-seek-buttons {
+    display: flex;
+  }
+
+  .eyz-player--middle-transport .eyz-controls-center,
+  .eyz-player--middle-transport .eyz-big-play--paused {
     display: none;
   }
 
-  .eyz-controls {
-    padding-inline: 8px;
+  .eyz-player--middle-transport .eyz-controls-row {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .eyz-controls .eyz-volume-panel {
+    display: none;
+  }
+
+  .eyz-controls-panel {
+    gap: 2px;
+    padding: 8px 14px 6px;
+    border-radius: 18px;
+  }
+
+  .eyz-controls-row {
+    min-height: calc(44px * var(--eyz-cs, 1));
+  }
+
+  .eyz-btn--primary {
+    width: calc(48px * var(--eyz-cs, 1));
+    height: calc(48px * var(--eyz-cs, 1));
+  }
+
+  .eyz-btn--step {
+    width: calc(44px * var(--eyz-cs, 1));
+    height: calc(44px * var(--eyz-cs, 1));
+  }
+
+  .eyz-next {
+    height: 40px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .eyz-next__poster {
+    display: none;
+  }
+
+  .eyz-time {
+    min-width: 40px;
+    font-size: 13px;
+  }
+
+  .eyz-controls-seek {
+    gap: 12px;
+  }
+}
+
+/* Phone width: picture in picture makes way, so subtitles, settings, cast and fullscreen stay on screen. */
+@container eyz-player (max-width: 520px) {
+  .eyz-player > * {
+    --eyz-inset: 10px;
+    --eyz-panel-h: calc(46px + 40px * var(--eyz-cs, 1));
+  }
+
+  .eyz-topbar .eyz-btn--pip {
+    display: none;
   }
 
   .eyz-btn {
-    width: 40px;
+    width: calc(40px * var(--eyz-cs, 1));
+    height: calc(40px * var(--eyz-cs, 1));
   }
 
-  .eyz-menu {
-    min-width: 220px;
+  .eyz-btn--primary {
+    width: calc(44px * var(--eyz-cs, 1));
+    height: calc(44px * var(--eyz-cs, 1));
+  }
+
+  .eyz-topbar__actions {
+    gap: 0;
+    padding: 2px;
+  }
+
+  /* Every button of the row fits at 360 px: no centring grid, tight gaps. */
+  .eyz-controls-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+    min-height: calc(40px * var(--eyz-cs, 1));
+  }
+
+  .eyz-controls-center,
+  .eyz-controls-right {
+    gap: 0;
+  }
+
+  .eyz-controls-panel {
+    padding-inline: 8px;
   }
 
   .eyz-seek-buttons__step {
@@ -1244,6 +1656,33 @@
   .eyz-seek-buttons__play {
     width: 60px;
     height: 60px;
+  }
+
+  .eyz-next__label {
+    display: none;
+  }
+
+  .eyz-next {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eyz-seek-buttons__icon--spin-back,
+  .eyz-seek-buttons__icon--spin-forward,
+  .eyz-menu,
+  .eyz-pause-scrim,
+  .eyz-flash {
+    animation: none;
+  }
+
+  .eyz-btn,
+  .eyz-big-play,
+  .eyz-topbar,
+  .eyz-controls {
+    transition: none;
   }
 }
 
@@ -1750,12 +2189,15 @@
 
 .eyz-next-episode__card {
   position: absolute;
-  right: -40px;
-  bottom: calc(100% + 10px);
-  width: min(340px, calc(100vw - 32px));
+  right: 0;
+  bottom: calc(100% + 14px);
+  width: min(340px, calc(100cqw - 2 * var(--eyz-inset)));
   padding: 12px;
-  border-radius: 8px;
-  background: rgba(20, 20, 20, 0.96);
+  border-radius: 18px;
+  border: 1px solid var(--eyz-glass-border);
+  background: var(--eyz-glass-strong);
+  -webkit-backdrop-filter: var(--eyz-glass-blur);
+  backdrop-filter: var(--eyz-glass-blur);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   color: #eee;
   opacity: 0;
@@ -1794,7 +2236,7 @@
   width: 120px;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-  border-radius: 4px;
+  border-radius: 10px;
   background: #333;
 }
 
@@ -2051,130 +2493,57 @@
 }
 
 /* ── Control size (theme.controlsScale, EYF-597) ─────────────────────────────────────────────────────────────────
- * --eyz-controls-scale comes from the config (1–2, 1 = standard). Icons and the time text scale with it; buttons and
- * the bar row grow only once an icon no longer fits their 48 px, and everything placed above the bar moves up by
- * what the bar grew. Subtitles, the recap and the end screen keep their own size. On a narrow player the factor is
- * capped so the bar still fits. */
-.eyz-controls,
-.eyz-text-layer,
-.eyz-skip-signal,
-.eyz-recap-offer,
-.eyz-unmute,
-.eyz-ad-countdown,
-.eyz-signal-overlay {
+ * --eyz-controls-scale comes from the config (1–2, 1 = standard). The top buttons and the panel's buttons, icons and
+ * times scale with it; the panel's height (--eyz-panel-h) grows with them, so everything placed above it moves up.
+ * Subtitles, the recap and the end screen keep their own size. On a narrow player the factor is capped so the
+ * controls still fit. */
+.eyz-player > * {
   --eyz-cs: var(--eyz-controls-scale, 1);
-  --eyz-icon: calc(24px * var(--eyz-cs));
-  --eyz-btn-size: max(48px, calc(var(--eyz-icon) + 12px));
-  --eyz-bar-grow: calc(var(--eyz-btn-size) - 48px);
-}
-
-.eyz-controls .eyz-btn {
-  width: var(--eyz-btn-size);
-  height: var(--eyz-btn-size);
 }
 
 @container eyz-player (max-width: 520px) {
-  .eyz-controls,
-  .eyz-text-layer,
-  .eyz-skip-signal,
-  .eyz-recap-offer,
-  .eyz-unmute,
-  .eyz-ad-countdown,
-  .eyz-signal-overlay {
+  .eyz-player > * {
     --eyz-cs: min(var(--eyz-controls-scale, 1), 1.15);
   }
-
-  /* Narrow bars keep their 40 px wide buttons (see above) unless the icon needs more. */
-  .eyz-controls .eyz-btn {
-    width: max(40px, calc(var(--eyz-icon) + 8px));
-  }
-
 }
 
-.eyz-controls::before {
-  height: calc(160px + var(--eyz-bar-grow));
-}
-
-.eyz-controls .eyz-controls-row {
-  height: var(--eyz-btn-size);
-}
-
-
+.eyz-topbar .eyz-btn > svg,
 .eyz-controls .eyz-btn > svg {
-  width: var(--eyz-icon);
-  height: var(--eyz-icon);
+  width: calc(22px * var(--eyz-cs));
+  height: calc(22px * var(--eyz-cs));
 }
 
-.eyz-controls .eyz-btn--play > svg {
+.eyz-controls .eyz-btn--primary > svg,
+.eyz-controls .eyz-btn--step svg {
   width: calc(28px * var(--eyz-cs));
   height: calc(28px * var(--eyz-cs));
 }
 
 .eyz-controls .eyz-time {
-  font-size: calc(13px * var(--eyz-cs));
-}
-
-.eyz-player:not(.eyz-player--hide-controls) .eyz-text-layer {
-  bottom: calc(56px + var(--eyz-bar-grow));
-}
-
-.eyz-skip-signal,
-.eyz-recap-offer,
-.eyz-unmute,
-.eyz-ad-countdown,
-.eyz-player:not(.eyz-player--hide-controls) .eyz-signal-overlay {
-  bottom: calc(72px + var(--eyz-bar-grow));
-}
-
-.eyz-skip-signal ~ .eyz-ad-countdown {
-  bottom: calc(120px + var(--eyz-bar-grow));
-}
-
-/* The bar's tooltips and the settings menu grow with it. */
-.eyz-controls .eyz-btn[data-tooltip]::after {
-  bottom: calc(100% + 10px * var(--eyz-cs));
-  padding: calc(5px * var(--eyz-cs)) calc(9px * var(--eyz-cs));
-  border-radius: calc(4px * var(--eyz-cs));
-  font-size: calc(12px * var(--eyz-cs));
-}
-
-.eyz-controls .eyz-menu {
-  right: calc(-1 * var(--eyz-btn-size));
-  min-width: calc(250px * var(--eyz-cs));
-  max-height: min(calc(400px * var(--eyz-cs)), calc(56.25cqw - 80px - var(--eyz-bar-grow)));
-  padding: calc(8px * var(--eyz-cs)) 0;
-  border-radius: calc(12px * var(--eyz-cs));
-}
-
-.eyz-controls .eyz-menu-item,
-.eyz-controls .eyz-menu-header {
-  height: calc(40px * var(--eyz-cs));
-  padding-right: calc(12px * var(--eyz-cs));
-  font-size: calc(13px * var(--eyz-cs));
-}
-
-.eyz-controls .eyz-menu-header {
-  height: calc(48px * var(--eyz-cs));
-  padding-left: calc(12px * var(--eyz-cs));
   font-size: calc(14px * var(--eyz-cs));
 }
 
-.eyz-controls .eyz-menu-icon,
-.eyz-controls .eyz-menu-check {
-  width: calc(48px * var(--eyz-cs));
+.eyz-topbar__title {
+  font-size: calc(clamp(15px, 1.8cqw, 26px) * var(--eyz-cs));
 }
 
-.eyz-controls .eyz-menu svg {
-  width: var(--eyz-icon);
-  height: var(--eyz-icon);
+.eyz-menu-item,
+.eyz-menu-header {
+  min-height: calc(48px * var(--eyz-cs));
+  font-size: calc(15px * var(--eyz-cs));
 }
 
-.eyz-controls .eyz-menu-label {
-  padding-right: calc(16px * var(--eyz-cs));
+.eyz-menu {
+  width: calc(340px * var(--eyz-cs));
 }
 
-@container eyz-player (max-width: 520px) {
-  .eyz-controls .eyz-menu {
-    min-width: calc(220px * var(--eyz-cs));
+@container eyz-player (max-width: 900px) {
+  .eyz-controls .eyz-btn--primary > svg {
+    width: calc(24px * var(--eyz-cs));
+    height: calc(24px * var(--eyz-cs));
+  }
+
+  .eyz-controls .eyz-time {
+    font-size: calc(13px * var(--eyz-cs));
   }
 }

@@ -1,27 +1,68 @@
 import { useState } from "react";
 import { Icon } from "./icons";
 
-// Material's replay arrow; mirrored for forward. The seconds are drawn inside, so any step fits.
-const ARROW = "M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z";
-
 /** A circular arrow back or forward, with the seconds inside when given. */
 export function SeekIcon({ direction, seconds, size = 24 }: { direction: "replay" | "forward"; seconds?: number; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d={ARROW} transform={direction === "forward" ? "matrix(-1 0 0 1 24 0)" : undefined} />
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <g transform={direction === "forward" ? "matrix(-1 0 0 1 24 0)" : undefined}>
+        <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" />
+        <path d="M6.5 3v4h4" />
+      </g>
       {seconds !== undefined && (
         <text
           x="12"
-          y="15.6"
+          y="15"
           textAnchor="middle"
           fontSize={seconds >= 100 ? 5 : 6.5}
           fontWeight="700"
-          fontFamily="system-ui, -apple-system, sans-serif"
+          fill="currentColor"
+          stroke="none"
+          fontFamily="Inter, system-ui, -apple-system, sans-serif"
         >
           {seconds}
         </text>
       )}
     </svg>
+  );
+}
+
+type StepProps = {
+  direction: "back" | "forward";
+  seconds: number;
+  onStep: () => void;
+  className: string;
+  iconSize: number;
+};
+
+/** Back or forward by `seconds`; the arrow turns again on every press. */
+export function SeekStepButton({ direction, seconds, onStep, className, iconSize }: StepProps) {
+  const [spin, setSpin] = useState(0);
+  const label = direction === "back" ? `Back ${seconds} seconds` : `Forward ${seconds} seconds`;
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={() => {
+        setSpin((n) => n + 1);
+        onStep();
+      }}
+      aria-label={label}
+    >
+      <span key={spin} className={`eyz-seek-buttons__icon${spin ? ` eyz-seek-buttons__icon--spin-${direction}` : ""}`}>
+        <SeekIcon direction={direction === "back" ? "replay" : "forward"} seconds={seconds} size={iconSize} />
+      </span>
+    </button>
   );
 }
 
@@ -33,33 +74,18 @@ type Props = {
   onTogglePlay: () => void;
 };
 
-/** Back, play/pause and forward in the middle of the player, as on iOS. They show and hide with the control bar. */
+/**
+ * Back, play/pause and forward in the middle of the player, on narrow players (wide ones have them in the control
+ * panel). They show and hide with the controls.
+ */
 export function SeekButtons({ seconds, playing, onBack, onForward, onTogglePlay }: Props) {
-  // Bumped per press so the arrow turns again on every click.
-  const [spin, setSpin] = useState<{ side: "back" | "forward"; key: number } | null>(null);
-  const press = (side: "back" | "forward") => {
-    setSpin((prev) => ({ side, key: (prev?.key ?? 0) + 1 }));
-    if (side === "back") onBack();
-    else onForward();
-  };
-  const spinning = (side: "back" | "forward") =>
-    spin?.side === side ? `eyz-seek-buttons__icon eyz-seek-buttons__icon--spin-${side}` : "eyz-seek-buttons__icon";
-
   return (
     <div className="eyz-seek-buttons">
-      <button type="button" className="eyz-seek-buttons__step" onClick={() => press("back")} aria-label={`Back ${seconds} seconds`}>
-        <span key={spin?.side === "back" ? spin.key : 0} className={spinning("back")}>
-          <SeekIcon direction="replay" seconds={seconds} size={40} />
-        </span>
-      </button>
+      <SeekStepButton direction="back" seconds={seconds} onStep={onBack} className="eyz-seek-buttons__step" iconSize={30} />
       <button type="button" className="eyz-seek-buttons__play" onClick={onTogglePlay} aria-label={playing ? "Pause" : "Play"}>
-        <Icon name={playing ? "pause" : "play"} size={44} />
+        <Icon name={playing ? "pause" : "play"} size={32} />
       </button>
-      <button type="button" className="eyz-seek-buttons__step" onClick={() => press("forward")} aria-label={`Forward ${seconds} seconds`}>
-        <span key={spin?.side === "forward" ? spin.key : 0} className={spinning("forward")}>
-          <SeekIcon direction="forward" seconds={seconds} size={40} />
-        </span>
-      </button>
+      <SeekStepButton direction="forward" seconds={seconds} onStep={onForward} className="eyz-seek-buttons__step" iconSize={30} />
     </div>
   );
 }

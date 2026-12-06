@@ -697,6 +697,22 @@ export function EYZFlowPlayer({
   const showSkip =
     config.features.skipButtons !== false && !adPlaying && state === "ready" && !overlayShown && !endPhase && !casting && !recapShownSlides;
 
+  // A short player (a small embed) has no room between the top buttons and the panel: back, play and forward stay in
+  // the panel there. CSS can't tell, since the player is a width-only container.
+  const [short, setShort] = useState(false);
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const height = entry.contentRect.height;
+      setShort(height < SHORT_PLAYER_HEIGHT);
+      // The settings menu fits below the top buttons in the player's real height (fill players aren't 16:9).
+      container.style.setProperty("--eyz-player-h", `${height}px`);
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [configLoading]);
+
   // Auto-hide controls after 3s of pointer inactivity, but only while playing
   // and no settings menu is open.
   const [hiding, setHiding] = useState(false);
@@ -951,6 +967,12 @@ export function EYZFlowPlayer({
     "--eyz-controls-scale": String(controlsScale(controlsScaleProp ?? theme.controlsScale)),
   } as React.CSSProperties;
 
+  // The control panel is on screen: subtitles, skip buttons and overlays keep clear of it.
+  const barShown = resolved.controls && shaka.state !== "error" && !shaka.adPlaying && !recapShownSlides;
+  const displayTitle = picked?.from === streamId ? picked.title : title;
+  // Paused mid-film: the picture dims behind a large play button.
+  const pausedMidway = controlsActive && !playing && currentTime > 0 && !episodesOpen;
+
   if (configLoading) {
     return (
       <div
@@ -967,7 +989,7 @@ export function EYZFlowPlayer({
 
   return (
     <div
-      className={`eyz-player${fill ? " eyz-player--fill" : ""}${hiding ? " eyz-player--hide-controls" : ""}${shrunk ? " eyz-player--credits-shrunk" : ""}${openedRecap && recapVideo.frame ? " eyz-player--recap-video" : ""}${openedRecap && recapVideo.frame && recapVideo.showing ? " eyz-player--recap-video-showing" : ""}${middleHidden ? " eyz-player--middle-hidden" : ""}`}
+      className={`eyz-player${fill ? " eyz-player--fill" : ""}${hiding ? " eyz-player--hide-controls" : ""}${shrunk ? " eyz-player--credits-shrunk" : ""}${openedRecap && recapVideo.frame ? " eyz-player--recap-video" : ""}${openedRecap && recapVideo.frame && recapVideo.showing ? " eyz-player--recap-video-showing" : ""}${middleHidden ? " eyz-player--middle-hidden" : ""}${barShown && !hiding ? " eyz-player--bar" : ""}${seekButtonsOn && !short ? " eyz-player--middle-transport" : ""}${menuOpen ? " eyz-player--menu-open" : ""}`}
       style={cssVars}
       ref={containerRef}
       onMouseMove={onPointerActivity}
@@ -1057,21 +1079,29 @@ export function EYZFlowPlayer({
           {flash.text && <div className="eyz-flash-text">{flash.text}</div>}
         </div>
       )}
+      {pausedMidway && !casting && <div className="eyz-pause-scrim" aria-hidden="true" />}
       {controlsActive && !playing && currentTime === 0 ? (
         <button type="button" className="eyz-big-play" onClick={togglePlay} aria-label="Play">
-          <Icon name="play" size={40} />
+          <Icon name="play" size={44} />
         </button>
       ) : (
-        controlsActive &&
-        seekButtonsOn && (
-          <SeekButtons
-            seconds={steps.buttons}
-            playing={playing}
-            onBack={() => { resetHideTimer(); stepBy(-steps.buttons, false); }}
-            onForward={() => { resetHideTimer(); stepBy(steps.buttons, false); }}
-            onTogglePlay={() => { resetHideTimer(); if (playing) pause(); else play(); }}
-          />
-        )
+        <>
+          {pausedMidway && (
+            // Wide players only: narrow ones have play in the middle buttons.
+            <button type="button" className="eyz-big-play eyz-big-play--paused" onClick={togglePlay} aria-label="Play">
+              <Icon name="play" size={44} />
+            </button>
+          )}
+          {controlsActive && seekButtonsOn && (
+            <SeekButtons
+              seconds={steps.buttons}
+              playing={playing}
+              onBack={() => { resetHideTimer(); stepBy(-steps.buttons, false); }}
+              onForward={() => { resetHideTimer(); stepBy(steps.buttons, false); }}
+              onTogglePlay={() => { resetHideTimer(); if (playing) pause(); else play(); }}
+            />
+          )}
+        </>
       )}
       <PlayerOverlay state={shaka.state} errorMsg={shaka.errorMsg} />
       {offer?.button && (
@@ -1104,7 +1134,7 @@ export function EYZFlowPlayer({
           video={openedRecap.video ? (openedRecap.episodes ? episodeControl : recapVideo.control) : undefined}
         />
       )}
-      {resolved.controls && shaka.state !== "error" && !shaka.adPlaying && !recapShownSlides && (
+      {barShown && (
         <ControlBar
           playing={playing}
           currentTime={currentTime}
@@ -1150,6 +1180,16 @@ export function EYZFlowPlayer({
           }
           episodes={neighbours.current && seriesEpisodes.length > 1 ? { label: episodeTexts.episodes, onOpen: () => setEpisodesOpen(true) } : undefined}
           onScrub={setScrubbing}
+          title={displayTitle}
+          seek={
+            seekButtonsOn
+              ? {
+                  seconds: steps.buttons,
+                  onBack: () => { resetHideTimer(); stepBy(-steps.buttons, false); },
+                  onForward: () => { resetHideTimer(); stepBy(steps.buttons, false); },
+                }
+              : undefined
+          }
         />
       )}
     </div>
@@ -1157,6 +1197,9 @@ export function EYZFlowPlayer({
 }
 
 const endScreenBackLabel = endScreenLabels().backToCredits;
+
+/** Below this height (px) the middle buttons would cover the top buttons or the panel. */
+const SHORT_PLAYER_HEIGHT = 340;
 
 /** Lighten an accent hex color slightly for hover state */
 function adjustAccent(hex: string): string {
