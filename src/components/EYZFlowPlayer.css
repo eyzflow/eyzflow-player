@@ -832,13 +832,15 @@
   text-align: center;
 }
 
+/* About 5% of the player's height (as on TV services), no wider than 2.8% of its width, times the viewer's size from
+   Settings. Before the player's height is known it reads as a 16:9 player. */
 .eyz-cue-line {
   background: rgba(8, 8, 8, 0.72);
   color: #fff;
-  font-size: clamp(15px, 2.6vmin, 32px);
+  font-size: calc(clamp(16px, min(var(--eyz-player-h, 56.25cqw) * 0.05, 2.8cqw), 60px) * var(--eyz-sub-scale, 1));
   line-height: 1.35;
-  padding: 1px 10px;
-  border-radius: 6px;
+  padding: 0.05em 0.45em;
+  border-radius: 0.25em;
   white-space: pre-wrap;
 }
 

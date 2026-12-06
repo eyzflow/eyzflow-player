@@ -14,6 +14,7 @@ import { PipButton } from "./PipButton";
 import { FullscreenButton } from "./FullscreenButton";
 import { Icon } from "./icons";
 import { BackButton } from "./BackButton";
+import type { SubtitleSize } from "../../lib/subtitle-size";
 
 type Props = {
   /** The Recap icon beside the other buttons, while a recap is offered (see recap-offer.ts); absent otherwise. */
@@ -57,6 +58,9 @@ type Props = {
   onScrub?: (active: boolean) => void;
   /** The film's title, at the top left. */
   title?: string;
+  /** The subtitle size the viewer picked, and the Settings menu's way to change it. */
+  subtitleSize?: SubtitleSize;
+  onSubtitleSize?: (size: SubtitleSize) => void;
   /** The app's back button, before the title; absent without `onBack`. */
   back?: { label: string; onBack: () => void };
   /** Back and forward in the panel: how far, and the steps. Absent: no buttons. */
@@ -81,6 +85,8 @@ export function ControlBar({
   onScrub,
   title,
   back,
+  subtitleSize,
+  onSubtitleSize,
   seek,
 }: Props) {
   return (
@@ -111,6 +117,8 @@ export function ControlBar({
             onSelectTextTrack={onSelectTextTrack}
             onCaptionsOff={onCaptionsOff}
             onSelectAudio={onSelectAudio}
+            subtitleSize={subtitleSize}
+            onSubtitleSize={onSubtitleSize}
             onOpenChange={onMenuOpenChange}
           />
           {features.pip && <PipButton videoRef={videoRef} />}
