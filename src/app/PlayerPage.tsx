@@ -40,6 +40,8 @@ const recapSoundParam = params.get("recapSound");
 const recapSound = recapSoundParam === null ? undefined : recapSoundParam === "1";
   // `openRecap=1` opens the recap on start, as after an app's Recap button (`findRecapOffer`).
   const openRecapOnStart = params.get("openRecap") === "1";
+  // `back=1` shows the back button at the top left (onBack), going back in the browser's history.
+  const showBack = params.get("back") === "1";
   // `controlsScale=1.5` tries a larger control bar (theme.controlsScale, 1–2).
   const controlsScaleParam = params.has("controlsScale") ? Number(params.get("controlsScale")) : undefined;
   const config: Partial<PlayerConfig> | undefined =
@@ -73,6 +75,7 @@ const recapSound = recapSoundParam === null ? undefined : recapSoundParam === "1
     <div style={{ width: "100vw", height: "100vh", background: "#000" }}>
       <EYZFlowPlayer
         streamId={streamId}
+        onBack={showBack ? () => window.history.back() : undefined}
         playerKey={playerKey}
         analytics={analytics}
         configId={configId}

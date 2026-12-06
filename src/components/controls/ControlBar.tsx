@@ -13,6 +13,7 @@ import { AirPlayButton } from "./AirPlayButton";
 import { PipButton } from "./PipButton";
 import { FullscreenButton } from "./FullscreenButton";
 import { Icon } from "./icons";
+import { BackButton } from "./BackButton";
 
 type Props = {
   /** The Recap icon beside the other buttons, while a recap is offered (see recap-offer.ts); absent otherwise. */
@@ -56,6 +57,8 @@ type Props = {
   onScrub?: (active: boolean) => void;
   /** The film's title, at the top left. */
   title?: string;
+  /** The app's back button, before the title; absent without `onBack`. */
+  back?: { label: string; onBack: () => void };
   /** Back and forward in the panel: how far, and the steps. Absent: no buttons. */
   seek?: { seconds: number; onBack: () => void; onForward: () => void };
 };
@@ -77,12 +80,16 @@ export function ControlBar({
   episodes,
   onScrub,
   title,
+  back,
   seek,
 }: Props) {
   return (
     <>
       <div className="eyz-topbar">
-        {title ? <div className="eyz-topbar__title" title={title}>{title}</div> : <span />}
+        <div className="eyz-topbar__start">
+          {back && <BackButton label={back.label} onBack={back.onBack} />}
+          {title && <div className="eyz-topbar__title" title={title}>{title}</div>}
+        </div>
         <div className="eyz-topbar__actions eyz-glass">
           {features.captions && textTracks.length > 0 && (
             <CaptionsButton visible={captionsVisible} onToggle={onToggleCaptions} />
