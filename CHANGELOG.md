@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Subtitle size in Settings: Small, Medium, Large or Extra large, remembered in the viewer's browser. Shown when the
+  stream has subtitles.
+- Subtitles are larger by default and follow the player's size: about 5% of its height (no wider than 2.8% of its
+  width), from 16 px up to 60 px, where they were 2.6% of the window's smaller side and at most 32 px.
+
 ## 0.17.0
 
 - `onBack` shows a back button at the top left, before the title, in a glass circle the height of the buttons on the

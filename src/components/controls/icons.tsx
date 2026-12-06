@@ -92,6 +92,7 @@ const ICONS = {
     </>
   ),
   close: <path d="M6 6l12 12M18 6L6 18" />,
+  textSize: <path d="M3 18l5-12 5 12M4.7 14h6.6M15 18l3-7.5 3 7.5M16 15.5h4" />,
   episodes: (
     <>
       <rect x="7" y="3" width="14" height="13" rx="2" />

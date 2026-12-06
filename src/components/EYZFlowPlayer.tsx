@@ -19,6 +19,7 @@ import type { PlaybackLimitError } from "../lib/playback-session";
 import type { PlayerLicenseError } from "../lib/license";
 import { STREAM_CDN_ORIGIN } from "../lib/api";
 import { defaultThumbnailsUrl } from "../lib/playback-preferences";
+import { readSubtitleSize, saveSubtitleSize, subtitleScale, type SubtitleSize } from "../lib/subtitle-size";
 import { seekSteps as resolveSeekSteps, type PlayerSeekConfig } from "../lib/seek-steps";
 import { SeekButtons, SeekIcon } from "./controls/SeekButtons";
 import { BackButton } from "./controls/BackButton";
@@ -707,6 +708,13 @@ export function EYZFlowPlayer({
   const showSkip =
     config.features.skipButtons !== false && !adPlaying && state === "ready" && !overlayShown && !endPhase && !casting && !recapShownSlides;
 
+  // The viewer's subtitle size (Settings), remembered in this browser.
+  const [subtitleSize, setSubtitleSize] = useState<SubtitleSize>(() => readSubtitleSize());
+  const pickSubtitleSize = useCallback((size: SubtitleSize) => {
+    setSubtitleSize(size);
+    saveSubtitleSize(size);
+  }, []);
+
   // A short player (a small embed) has no room between the top buttons and the panel: back, play and forward stay in
   // the panel there. CSS can't tell, since the player is a width-only container.
   const [short, setShort] = useState(false);
@@ -975,6 +983,7 @@ export function EYZFlowPlayer({
     "--eyz-text": theme.textColor,
     "--eyz-border-radius": theme.borderRadius,
     "--eyz-controls-scale": String(controlsScale(controlsScaleProp ?? theme.controlsScale)),
+    "--eyz-sub-scale": String(subtitleScale(subtitleSize)),
   } as React.CSSProperties;
 
   // The control panel is on screen: subtitles, skip buttons and overlays keep clear of it.
@@ -1192,6 +1201,8 @@ export function EYZFlowPlayer({
           onScrub={setScrubbing}
           title={displayTitle}
           back={onBack ? { label: backLabel, onBack } : undefined}
+          subtitleSize={subtitleSize}
+          onSubtitleSize={pickSubtitleSize}
           seek={
             seekButtonsOn
               ? {

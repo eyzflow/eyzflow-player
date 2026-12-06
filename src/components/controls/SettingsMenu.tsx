@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import type { ShakaTrack, ShakaTextTrack } from "../../lib/shaka-types";
 import type { AudioOption } from "../../lib/media-tracks";
 import { Icon, type IconName } from "./icons";
+import { SUBTITLE_SIZES, subtitleSizeLabel, type SubtitleSize } from "../../lib/subtitle-size";
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
-type Panel = "main" | "quality" | "subtitles" | "audio" | "speed";
+type Panel = "main" | "quality" | "subtitles" | "subtitleSize" | "audio" | "speed";
 
 type Props = {
   videoRef: React.RefObject<HTMLVideoElement | null>;
@@ -24,6 +25,9 @@ type Props = {
   onSelectTextTrack: (t: ShakaTextTrack) => void;
   onCaptionsOff: () => void;
   onSelectAudio: (option: AudioOption) => void;
+  /** The subtitle size the viewer picked; with `onSubtitleSize`, the menu offers the sizes. */
+  subtitleSize?: SubtitleSize;
+  onSubtitleSize?: (size: SubtitleSize) => void;
   /** The menu opened or closed (the player keeps its controls up while it is open). */
   onOpenChange?: (open: boolean) => void;
 };
@@ -92,6 +96,8 @@ export function SettingsMenu({
   onSelectTextTrack,
   onCaptionsOff,
   onSelectAudio,
+  subtitleSize,
+  onSubtitleSize,
   onOpenChange,
 }: Props) {
   const [open, setOpen] = useState(false);
@@ -155,6 +161,7 @@ export function SettingsMenu({
 
   const hasQuality = showQuality && videoTracks.length > 0;
   const hasSubtitles = showSubtitles && textTracks.length > 0;
+  const hasSubtitleSize = hasSubtitles && subtitleSize !== undefined && onSubtitleSize !== undefined;
   // One language is nothing to choose between.
   const hasAudio = audioOptions.length > 1;
 
@@ -195,6 +202,7 @@ export function SettingsMenu({
           {panel === "main" && (
             <>
               {hasSubtitles && row("captions", "Subtitles/CC", subtitleValue, "subtitles")}
+              {hasSubtitleSize && row("textSize", "Subtitle size", subtitleSizeLabel(subtitleSize), "subtitleSize")}
               {hasAudio && row("audio", "Audio", audioValue, "audio")}
               {showSpeed && row("speed", "Playback speed", speedLabel(rate), "speed")}
               {hasQuality && row("tune", "Quality", qualityValue, "quality")}
@@ -226,6 +234,21 @@ export function SettingsMenu({
                     label={textTrackLabel(t, i)}
                     selected={captionsVisible && activeTextTrack?.id === t.id}
                     onPick={() => pick(() => onSelectTextTrack(t))}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+          {panel === "subtitleSize" && hasSubtitleSize && (
+            <>
+              {header("Subtitle size")}
+              <div className="eyz-menu-scroll">
+                {SUBTITLE_SIZES.map((size) => (
+                  <MenuOption
+                    key={size.id}
+                    label={size.label}
+                    selected={subtitleSize === size.id}
+                    onPick={() => pick(() => onSubtitleSize(size.id))}
                   />
                 ))}
               </div>
