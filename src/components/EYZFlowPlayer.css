@@ -1136,11 +1136,13 @@
   transition: opacity 0.25s cubic-bezier(0, 0, 0.2, 1);
 }
 
-.eyz-player--hide-controls .eyz-seek-buttons {
+.eyz-player--hide-controls .eyz-seek-buttons,
+.eyz-player--middle-hidden .eyz-seek-buttons {
   opacity: 0;
 }
 
-.eyz-player--hide-controls .eyz-seek-buttons > button {
+.eyz-player--hide-controls .eyz-seek-buttons > button,
+.eyz-player--middle-hidden .eyz-seek-buttons > button {
   pointer-events: none;
 }
 

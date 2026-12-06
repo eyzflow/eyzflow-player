@@ -741,12 +741,21 @@ export function EYZFlowPlayer({
     [seekBy, showFlash],
   );
   const seekButtonsOn = config.features.seekButtons !== false;
+  // The middle buttons stay out of the picture while the viewer looks for a frame:
+  // during a drag on the seek bar, and after a key seek until the pointer moves.
+  const [scrubbing, setScrubbing] = useState(false);
+  const [keySeeking, setKeySeeking] = useState(false);
+  const middleHidden = scrubbing || keySeeking;
+  const onPointerActivity = useCallback(() => {
+    setKeySeeking(false);
+    resetHideTimer();
+  }, [resetHideTimer]);
   const togglePlay = useCallback(() => {
     if (playing) pause();
     else play();
     // The middle play button already shows the change when it is on screen.
-    if (!seekButtonsOn || hiding) showFlash(playing ? "pause" : "play");
-  }, [playing, play, pause, showFlash, seekButtonsOn, hiding]);
+    if (!seekButtonsOn || hiding || middleHidden) showFlash(playing ? "pause" : "play");
+  }, [playing, play, pause, showFlash, seekButtonsOn, hiding, middleHidden]);
 
   const onKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -773,17 +782,21 @@ export function EYZFlowPlayer({
           togglePlay();
           break;
         case "j":
+          setKeySeeking(true);
           stepBy(-steps.buttons);
           break;
         case "l":
+          setKeySeeking(true);
           stepBy(steps.buttons);
           break;
         case "ArrowLeft":
           if (onInput && !onSeekSlider) return;
+          setKeySeeking(true);
           stepBy(-steps.arrowKeys);
           break;
         case "ArrowRight":
           if (onInput && !onSeekSlider) return;
+          setKeySeeking(true);
           stepBy(steps.arrowKeys);
           break;
         case "ArrowUp":
@@ -817,6 +830,7 @@ export function EYZFlowPlayer({
           break;
         default:
           if (/^[0-9]$/.test(e.key) && duration) {
+            setKeySeeking(true);
             seek((duration * Number(e.key)) / 10);
             break;
           }
@@ -953,11 +967,11 @@ export function EYZFlowPlayer({
 
   return (
     <div
-      className={`eyz-player${fill ? " eyz-player--fill" : ""}${hiding ? " eyz-player--hide-controls" : ""}${shrunk ? " eyz-player--credits-shrunk" : ""}${openedRecap && recapVideo.frame ? " eyz-player--recap-video" : ""}${openedRecap && recapVideo.frame && recapVideo.showing ? " eyz-player--recap-video-showing" : ""}`}
+      className={`eyz-player${fill ? " eyz-player--fill" : ""}${hiding ? " eyz-player--hide-controls" : ""}${shrunk ? " eyz-player--credits-shrunk" : ""}${openedRecap && recapVideo.frame ? " eyz-player--recap-video" : ""}${openedRecap && recapVideo.frame && recapVideo.showing ? " eyz-player--recap-video-showing" : ""}${middleHidden ? " eyz-player--middle-hidden" : ""}`}
       style={cssVars}
       ref={containerRef}
-      onMouseMove={resetHideTimer}
-      onTouchStart={resetHideTimer}
+      onMouseMove={onPointerActivity}
+      onTouchStart={onPointerActivity}
       onFocus={resetHideTimer}
       onKeyDown={onKeyDown}
       tabIndex={resolved.controls ? 0 : undefined}
@@ -1135,6 +1149,7 @@ export function EYZFlowPlayer({
               : undefined
           }
           episodes={neighbours.current && seriesEpisodes.length > 1 ? { label: episodeTexts.episodes, onOpen: () => setEpisodesOpen(true) } : undefined}
+          onScrub={setScrubbing}
         />
       )}
     </div>

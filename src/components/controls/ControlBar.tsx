@@ -51,6 +51,8 @@ type Props = {
   onMenuOpenChange?: (open: boolean) => void;
   /** The seek bar preview at a time; absent without a thumbnails track. */
   getThumbnail?: (time: number) => Promise<ShakaThumbnail | null>;
+  /** A drag on the seek bar started (true) or ended (false). */
+  onScrub?: (active: boolean) => void;
 };
 
 export function ControlBar({
@@ -68,10 +70,11 @@ export function ControlBar({
   recap,
   nextEpisode,
   episodes,
+  onScrub,
 }: Props) {
   return (
     <div className="eyz-controls">
-      <SeekBar currentTime={currentTime} duration={duration} buffered={buffered} onSeek={onSeek} getThumbnail={getThumbnail} />
+      <SeekBar currentTime={currentTime} duration={duration} buffered={buffered} onSeek={onSeek} getThumbnail={getThumbnail} onScrub={onScrub} />
       <div className="eyz-controls-row">
         <div className="eyz-controls-left">
           <PlayPauseButton playing={playing} onClick={playing ? onPause : onPlay} />
