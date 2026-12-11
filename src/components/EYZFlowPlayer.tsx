@@ -175,6 +175,11 @@ export type EYZFlowPlayerProps = {
   preferredSubtitleLanguage?: string;
   /** Highest bitrate the player picks, in bits per second (video and audio together). Overrides `maxBitrate` in the config. */
   maxBitrate?: number;
+  /**
+   * The bitrate the player starts at, in bits per second, before it has measured the network, e.g. 20000000 to start
+   * background videos at the top quality. Quality still adapts after the start. Overrides `startBitrate` in the config.
+   */
+  startBitrate?: number;
   /** Size of the control bar's icons and text, 1–2 (1 = standard). Overrides the config's `theme.controlsScale`. */
   controlsScale?: number;
   /**
@@ -271,6 +276,7 @@ export function EYZFlowPlayer({
   preferredAudioLanguage,
   preferredSubtitleLanguage,
   maxBitrate,
+  startBitrate,
   controlsScale: controlsScaleProp,
   thumbnails = true,
   seekSteps: seekStepsProp,
@@ -504,6 +510,7 @@ export function EYZFlowPlayer({
     preferredAudioLanguage,
     preferredSubtitleLanguage,
     maxBitrate: maxBitrate ?? config.maxBitrate,
+    startBitrate: startBitrate ?? config.startBitrate,
     // A custom track belongs to the app's stream, not to one the end screen picked.
     thumbnailsUrl: typeof thumbnails === "string" && playingStreamId !== streamId ? undefined : thumbnailsUrl,
     startTime: playingStreamId === streamId ? startTime : undefined,

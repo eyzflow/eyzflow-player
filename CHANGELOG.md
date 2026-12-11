@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0
+
+- Starting quality (EYF-1003): `startBitrate`, or `startBitrate` in the player config, is the bitrate the player
+  assumes before it has measured the network, so background and short videos can start at the top quality instead of
+  opening blurry. Quality still adapts after the start, and `maxBitrate` still caps it.
+
 ## 0.19.0
 
 - The recap's controls match the frosted glass player: sound and close in a glass group at the top right; back,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { audioPreference, bitrateRestrictions, defaultThumbnailsUrl, matchesLanguage } from "./playback-preferences";
+import { audioPreference, bitrateRestrictions, defaultThumbnailsUrl, matchesLanguage, startupAbr } from "./playback-preferences";
 
 describe("matchesLanguage", () => {
   it("ignores region and case", () => {
@@ -37,6 +37,21 @@ describe("bitrateRestrictions", () => {
     expect(bitrateRestrictions(undefined)).toBeNull();
     expect(bitrateRestrictions(0)).toBeNull();
     expect(bitrateRestrictions(Number.NaN)).toBeNull();
+  });
+});
+
+describe("startupAbr", () => {
+  it("starts from the given bitrate without the browser's network hint", () => {
+    expect(startupAbr(20_000_000)).toEqual({ defaultBandwidthEstimate: 20_000_000, useNetworkInformation: false });
+    expect(startupAbr(2_500_000.6)).toEqual({ defaultBandwidthEstimate: 2_500_001, useNetworkInformation: false });
+  });
+  it("keeps the player's own start for missing or invalid values", () => {
+    expect(startupAbr(undefined)).toBeNull();
+    expect(startupAbr(null)).toBeNull();
+    expect(startupAbr(0)).toBeNull();
+    expect(startupAbr(-1)).toBeNull();
+    expect(startupAbr(Number.NaN)).toBeNull();
+    expect(startupAbr(Number.POSITIVE_INFINITY)).toBeNull();
   });
 });
 

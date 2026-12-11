@@ -44,6 +44,7 @@ const recapSound = recapSoundParam === null ? undefined : recapSoundParam === "1
   const showBack = params.get("back") === "1";
   // `controlsScale=1.5` tries a larger control bar (theme.controlsScale, 1–2).
   const controlsScaleParam = params.has("controlsScale") ? Number(params.get("controlsScale")) : undefined;
+  const startBitrateParam = params.has("startBitrate") ? Number(params.get("startBitrate")) : undefined;
   const config: Partial<PlayerConfig> | undefined =
     adTag || castAppId
       ? {
@@ -96,6 +97,7 @@ const recapSound = recapSoundParam === null ? undefined : recapSoundParam === "1
         recapSound={recapSound}
         openRecapOnStart={openRecapOnStart}
           controlsScale={controlsScaleParam}
+        startBitrate={startBitrateParam}
         onRecapOpen={(r) => console.info("[demo] recap opened", JSON.stringify(r))}
         onRecapClose={() => console.info("[demo] recap closed")}
         renderOverlay={overlayDemo ? similarFilms : undefined}

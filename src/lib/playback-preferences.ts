@@ -42,6 +42,16 @@ export function bitrateRestrictions(maxBitrate: number | null | undefined) {
   return { maxBandwidth: Math.round(maxBitrate) };
 }
 
+/**
+ * Shaka ABR settings that start at `startBitrate` (bits per second) instead of Shaka's 1 Mbps guess, or null when there
+ * is no (valid) value. The browser's own network hint is turned off with it, as it would replace the value. Quality
+ * still adapts once the first segments are measured, and a `maxBitrate` cap still wins.
+ */
+export function startupAbr(startBitrate: number | null | undefined) {
+  if (typeof startBitrate !== "number" || !Number.isFinite(startBitrate) || startBitrate <= 0) return null;
+  return { defaultBandwidthEstimate: Math.round(startBitrate), useNetworkInformation: false };
+}
+
 /** The thumbnails track EYZFlow writes next to a stream's manifest. */
 export function defaultThumbnailsUrl(cdnOrigin: string, streamId: string): string {
   return `${cdnOrigin}/${encodeURIComponent(streamId)}/thumbnails/thumbnail.vtt`;

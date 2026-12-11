@@ -7,7 +7,7 @@ React video player for EYZFlow streams, built on [Shaka Player](https://github.c
 The package ships its TypeScript sources, so it installs straight from GitHub:
 
 ```bash
-npm install github:eyzflow/eyzflow-player#v0.19.0
+npm install github:eyzflow/eyzflow-player#v0.20.0
 ```
 
 React 18 or later is a peer dependency. Releases are tagged; see the [CHANGELOG](CHANGELOG.md).
@@ -59,6 +59,7 @@ export function Watch() {
 | `preferredAudioLanguage` | `string` | Audio language to start in when the stream has it (`"de"`, `"fr-BE"`, `"deu"` all match German). |
 | `preferredSubtitleLanguage` | `string` | Subtitles shown from the start when the stream has them in this language; otherwise none. |
 | `maxBitrate` | `number` | Highest bitrate the player picks, in bits per second (video and audio together). Wins over the config's `maxBitrate`. |
+| `startBitrate` | `number` | The bitrate the player starts at, in bits per second, before it has measured the network, e.g. `20000000` for background videos. Wins over the config's `startBitrate`. See [Languages, quality and thumbnails](#languages-quality-and-thumbnails). |
 | `controlsScale` | `number` | Size of the control bar's icons and text, 1–2 (1 = standard). Overrides `theme.controlsScale` in the config. See [Controls](#controls). |
 | `seekSteps` | `{ arrowKeySeconds?, buttonSeconds? }` | How far ← / → (default 5) and the back and forward buttons, `j` and `l` (default 10) jump, in whole seconds (1–600). Wins over the config's `seek`. |
 | `thumbnails` | `boolean \| string` | Seek bar thumbnails. `true` (default): the stream's own track; a string: the URL of a WebVTT sprite track; `false`: off. |
@@ -106,6 +107,7 @@ Clicks and keys don't act during an ad, the end screen or the app's overlay.
 
 - **Languages:** the language props are read when a stream loads, so changing them doesn't restart playback. The viewer can still switch subtitles with the CC button or under Settings → Subtitles/CC.
 - **Quality:** `maxBitrate` (or the config's `maxBitrate`) caps the renditions the player picks, e.g. `5000000` for 5 Mbps. Renditions above it are not offered under Settings → Quality either.
+- **Starting quality:** before it has measured the network, the player assumes about 1 Mbps, so a stream opens at a low rendition and sharpens over the first seconds. Short or looping background videos show that every time. `startBitrate` (or the config's `startBitrate`) is the bitrate it assumes instead, e.g. `20000000` starts at the top rendition. Quality still adapts once the first segments are measured, so a slow connection steps down instead of stalling, and `maxBitrate` still caps it. On Safari, protected streams play through Safari's own HLS playback, which picks its own start.
 - **Thumbnails:** hovering or dragging the seek bar shows the frame at that point, from the stream's `thumbnails/thumbnail.vtt` (WebVTT sprites with `#xywh`). A stream without one shows no preview, and no error. `features.thumbnails: false` in the config turns them off.
 
 ## Ads
