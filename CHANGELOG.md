@@ -5,6 +5,7 @@
 - Starting quality (EYF-1003): `startBitrate`, or `startBitrate` in the player config, is the bitrate the player
   assumes before it has measured the network, so background and short videos can start at the top quality instead of
   opening blurry. Quality still adapts after the start, and `maxBitrate` still caps it.
+  Ads start at the same quality: IMA is told to pick the ad's media file at or below that bitrate.
 
 ## 0.19.0
 

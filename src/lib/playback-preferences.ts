@@ -52,6 +52,18 @@ export function startupAbr(startBitrate: number | null | undefined) {
   return { defaultBandwidthEstimate: Math.round(startBitrate), useNetworkInformation: false };
 }
 
+/**
+ * The ad bitrate IMA should pick for `startBitrate`, in kbit/s (`AdsRenderingSettings.bitrate`), or null to leave the
+ * choice to IMA. IMA plays the ad media file at or below it (the closest one when none is), so ads start at the same
+ * quality as the content; a `maxBitrate` cap still wins.
+ */
+export function adBitrateKbps(startBitrate: number | null | undefined, maxBitrate?: number | null) {
+  const start = startupAbr(startBitrate)?.defaultBandwidthEstimate;
+  if (start === undefined) return null;
+  const cap = bitrateRestrictions(maxBitrate)?.maxBandwidth;
+  return Math.max(1, Math.round(Math.min(start, cap ?? start) / 1000));
+}
+
 /** The thumbnails track EYZFlow writes next to a stream's manifest. */
 export function defaultThumbnailsUrl(cdnOrigin: string, streamId: string): string {
   return `${cdnOrigin}/${encodeURIComponent(streamId)}/thumbnails/thumbnail.vtt`;

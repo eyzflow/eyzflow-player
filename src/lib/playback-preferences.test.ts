@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { audioPreference, bitrateRestrictions, defaultThumbnailsUrl, matchesLanguage, startupAbr } from "./playback-preferences";
+import { adBitrateKbps, audioPreference, bitrateRestrictions, defaultThumbnailsUrl, matchesLanguage, startupAbr } from "./playback-preferences";
 
 describe("matchesLanguage", () => {
   it("ignores region and case", () => {
@@ -57,4 +57,24 @@ describe("startupAbr", () => {
 
 it("builds the default thumbnails url", () => {
   expect(defaultThumbnailsUrl("https://stream.eyzflow.com", "abc")).toBe("https://stream.eyzflow.com/abc/thumbnails/thumbnail.vtt");
+});
+
+describe("adBitrateKbps", () => {
+  it("picks ads at startBitrate, in kbit/s", () => {
+    expect(adBitrateKbps(20_000_000)).toBe(20_000);
+    expect(adBitrateKbps(2_500_400)).toBe(2_500);
+  });
+
+  it("leaves the choice to IMA without a valid startBitrate", () => {
+    for (const value of [undefined, null, 0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(adBitrateKbps(value)).toBeNull();
+    }
+    expect(adBitrateKbps(undefined, 5_000_000)).toBeNull();
+  });
+
+  it("keeps under a maxBitrate cap", () => {
+    expect(adBitrateKbps(20_000_000, 5_000_000)).toBe(5_000);
+    expect(adBitrateKbps(2_000_000, 5_000_000)).toBe(2_000);
+    expect(adBitrateKbps(20_000_000, 0)).toBe(20_000);
+  });
 });
