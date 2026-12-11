@@ -705,6 +705,7 @@ export function EYZFlowPlayer({
   const episodeVideo = useEpisodeRecapVideo({
     drm: resolved.isProtected && drmAuthorizationKey ? { authorizationKey: drmAuthorizationKey, parameters: drmParameters } : null,
     defaultSound: recapSoundProp ?? config.features.recapSound === true,
+    startBitrate: startBitrate ?? config.startBitrate,
   });
   const { begin: beginEpisodeVideo, end: endEpisodeVideo, videoRef: episodeVideoRef, frame: episodeFrame, showing: episodeShowing, control: episodeControl } = episodeVideo;
   const adsOn = !!(config.features.ads && config.ads?.adTagUrl.trim());
