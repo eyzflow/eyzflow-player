@@ -4,6 +4,7 @@ import { configureDrm, drmServers } from "../lib/drm";
 import { manifestFormatFor, probeKeySystems, streamManifestUrl } from "../lib/manifest";
 import { episodeMoment } from "../lib/recap-video";
 import { RECAP_VIDEO_MAX_HEIGHT } from "../lib/recap-preload";
+import { startupAbr } from "../lib/playback-preferences";
 import type { RecapSlide } from "../lib/recap";
 import type { ShakaPlayerApi } from "../lib/shaka-types";
 import {
@@ -32,8 +33,10 @@ export function useEpisodeRecapVideo(options: {
   drm?: { authorizationKey: string; parameters?: Record<string, unknown> } | null;
   /** Sound under the moments when the viewer never chose (`recapSound` / `features.recapSound`). */
   defaultSound: boolean;
+  /** The film's `startBitrate` (EYF-1003): moments start at it, within the recap's 720p. */
+  startBitrate?: number | null;
 }) {
-  const { drm, defaultSound } = options;
+  const { drm, defaultSound, startBitrate } = options;
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const player = useRef<{ api: ShakaPlayerApi; stream: string | null; loading: Promise<boolean> | null } | null>(null);
   // Streams that would not play in this recap: their slides keep the still without trying again.
@@ -52,6 +55,10 @@ export function useEpisodeRecapVideo(options: {
   useEffect(() => {
     drmRef.current = drm;
   }, [drm]);
+  const startBitrateRef = useRef(startBitrate);
+  useEffect(() => {
+    startBitrateRef.current = startBitrate;
+  }, [startBitrate]);
 
   const fadeTo = useCallback((to: number, ms: number) => {
     const video = videoRef.current;
@@ -112,6 +119,9 @@ export function useEpisodeRecapVideo(options: {
       // The licence servers are per stream: point them at this episode's (the token filter set up once stays).
       if (licence) p.api.configure({ drm: drmServers(stream) });
       const format = licence ? manifestFormatFor(true, await probeKeySystems()) : "dash";
+      // Starts at the film's startBitrate instead of Shaka's 1 Mbps guess; the 720p restriction still applies.
+      const abr = startupAbr(startBitrateRef.current);
+      if (abr) p.api.configure({ abr });
       p.stream = stream;
       await p.api.load(streamManifestUrl(stream, format), from);
       return open.current;

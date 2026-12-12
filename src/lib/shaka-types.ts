@@ -120,10 +120,17 @@ export type ImaAdsRequest = {
   setAdWillPlayMuted: (muted: boolean) => void;
 };
 
+/** google.ima.AdsRenderingSettings, the fields the player sets. */
+export type ImaAdsRenderingSettings = {
+  /** The ad media file's bitrate to pick, kbit/s; -1 (the default) leaves it to IMA. */
+  bitrate: number;
+};
+
 /** window.google.ima: the client-side IMA SDK, the part the player uses. */
 export type ImaGlobal = {
   AdsLoader: unknown;
   AdsRequest: new () => ImaAdsRequest;
+  AdsRenderingSettings: new () => ImaAdsRenderingSettings;
 };
 
 /** The error Shaka reports (shaka.util.Error): severity 2 is critical (playback stopped). */

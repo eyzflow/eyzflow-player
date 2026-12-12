@@ -15,7 +15,7 @@ import {
 } from "./playback-session";
 import { recapSegmentRequests, type SegmentRequest } from "./recap-preload";
 import { SHAKA_AD_EVENTS, type ShakaAd, type ShakaAdManager, type ShakaError, type ShakaPlayerApi, type ShakaThumbnail, type ShakaTrack, type ShakaTextTrack } from "./shaka-types";
-import { audioPreference, bitrateRestrictions, matchesLanguage } from "./playback-preferences";
+import { adBitrateKbps, audioPreference, bitrateRestrictions, matchesLanguage, startupAbr } from "./playback-preferences";
 import { audioOptionsFrom, shakaAudioTrackFor, type AudioOption, forcedTextTrackFor } from "./media-tracks";
 import { buildAccessToken } from "./drm";
 import { loadIma } from "./ima-loader";
@@ -80,6 +80,8 @@ export type UseShakaOptions = {
   preferredSubtitleLanguage?: string;
   /** Highest bitrate (bits per second, video and audio together) the player picks. Read when a stream loads. */
   maxBitrate?: number;
+  /** The bitrate (bits per second) the player assumes before it has measured the network, so it starts there. Read when a stream loads. */
+  startBitrate?: number;
   /** A WebVTT thumbnails track (sprites with #xywh) for the seek bar preview. Read when a stream loads. */
   thumbnailsUrl?: string;
   /** Where the stream starts, in seconds. Read when a stream loads. */
@@ -467,7 +469,14 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
       request.vastLoadTimeout = 5000;
       request.setAdWillAutoPlay(willAutoPlay);
       request.setAdWillPlayMuted(video.muted);
-      ready.manager.requestClientSideAds(request, null);
+      // With startBitrate, ads start at the content's quality: IMA picks the ad file at or below it (EYF-1003).
+      const adKbps = adBitrateKbps(prefs.startBitrate, prefs.maxBitrate);
+      let rendering = null;
+      if (adKbps !== null) {
+        rendering = new ready.ima.AdsRenderingSettings();
+        rendering.bitrate = adKbps;
+      }
+      ready.manager.requestClientSideAds(request, rendering);
     };
     /**
      * At load. Without ad markers on the stream, the tag decides (a VAST pre-roll, or a VMAP schedule). With markers,
@@ -698,6 +707,8 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
 
       const restrictions = bitrateRestrictions(prefs.maxBitrate);
       if (restrictions) player.configure({ restrictions });
+      const abr = startupAbr(prefs.startBitrate);
+      if (abr) player.configure({ abr });
       const audio = audioPreference(prefs.preferredAudioLanguage);
       if (audio) player.configure({ preferredAudio: [audio] });
 

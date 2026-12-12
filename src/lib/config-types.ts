@@ -88,6 +88,12 @@ export type PlayerConfig = {
   skipButtonTypes?: SkipButtonTypes;
   /** Highest bitrate the player picks, in bits per second (video and audio together). Missing: no cap. */
   maxBitrate?: number;
+  /**
+   * The bitrate the player starts at, in bits per second, before it has measured the network: e.g. 20000000 starts
+   * background and short videos at the top quality instead of blurry. Quality still adapts after the start. Missing:
+   * the player's own guess (about 1 Mbps).
+   */
+  startBitrate?: number;
   /** How far ← / → and the back and forward buttons jump. Missing: 5 s and 10 s. */
   seek?: PlayerSeekConfig;
   /** When a film counts as watched. Missing: from 95 %. */
