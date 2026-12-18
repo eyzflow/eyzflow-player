@@ -45,6 +45,8 @@ export type ShakaPlayerApi = {
   configure: (config: unknown) => void;
   attach: (video: HTMLVideoElement) => Promise<void>;
   load: (uri: string, startTime?: number | null) => Promise<void>;
+  /** Where playback starts, while the content loads (Shaka 4.3+). */
+  updateStartTime?: (startTime: number | null) => void;
   unload: () => Promise<void>;
   destroy: () => Promise<void>;
   addEventListener: (event: string, fn: (e: Event) => void) => void;

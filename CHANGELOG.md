@@ -4,8 +4,11 @@
 
 - Highlight only (EYF-1103): `playback="highlight"` plays only the stream's highlight, the most catchy part marked in
   Stream → Signals, e.g. as a muted preview. It starts there, the seek bar covers only the highlight, and at its end
-  playback pauses (`onHighlightEnd`) or starts it again with `features.loop`. No ads, skip buttons, recap, end screen,
-  Chromecast or saved progress. A stream without a highlight plays like any other; older players ignore the marker.
+  playback pauses (`onHighlightEnd`) or starts it again with `features.loop`. It starts muted (`highlightMuted`). No
+  ads, skip buttons, recap, end screen, Chromecast or saved progress. A stream without a highlight plays like any
+  other; older players ignore the marker.
+- `StreamSignalType` now includes `"highlight"`. Apps with an exhaustive map over it need an entry (`onSignal` never
+  reports it).
 
 ## 0.20.0
 

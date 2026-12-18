@@ -57,6 +57,7 @@ export function Watch() {
 | `renderOverlay` | `(context: SignalOverlayContext) => ReactNode` | Your own UI over the player at a signal or after the end, e.g. similar films at the closing credits. See [Overlay](#overlay-at-the-credits). |
 | `startTime` | `number` | Where `streamId` starts, in seconds, e.g. to resume. A film the end screen picks starts at the beginning. |
 | `playback` | `"full" \| "highlight"` | `"highlight"` plays only the stream's highlight, e.g. as a muted preview. See [Highlight](#highlight-only). Default `"full"`. |
+| `highlightMuted` | `boolean` | With `playback: "highlight"`: start the highlight muted. Default `true`; the viewer can always turn the sound on. |
 | `onHighlightEnd` | `() => void` | With `playback: "highlight"`: the highlight played to its end and paused there. |
 | `preferredAudioLanguage` | `string` | Audio language to start in when the stream has it (`"de"`, `"fr-BE"`, `"deu"` all match German). |
 | `preferredSubtitleLanguage` | `string` | Subtitles shown from the start when the stream has them in this language; otherwise none. |
@@ -139,7 +140,7 @@ The intro, recap, opening and closing credits marked on a stream in the dashboar
 
 - `features.skipButtons: false` hides the button. The signal is still reported to `onSignal`.
 - `skipButtonTypes` picks the types with a button: `{ intro, recap, openingCredits, closingCredits }`, by default all but `closingCredits` (skipping the closing credits only ends the film; the end screen belongs there). Missing types keep the default.
-- `onSignal` gets `{ id, type, start, end, label }` when playback enters a signal (`type` is `intro`, `recap`, `opening_credits` or `closing_credits`), and `null` when it leaves.
+- `onSignal` gets `{ id, type, start, end, label }` when playback enters a signal (`type` is `intro`, `recap`, `opening_credits` or `closing_credits`), and `null` when it leaves. The highlight is never reported here: see [Highlight only](#highlight-only).
 
 ## Highlight only
 
@@ -154,13 +155,15 @@ banner or on hover:
 - It starts at the highlight's start, and the seek bar covers only the highlight (0:00 to its length).
 - At the highlight's end playback pauses and `onHighlightEnd` fires; Play starts it again. With the config's
   `features.loop`, it starts the highlight again instead.
-- It starts muted; the viewer can turn the sound on. To start with sound, pass `config={{ features: { ...features,
-  muted: false } }}` (browsers still start muted before the viewer has touched the page).
-- No ads, skip buttons, recap, end screen or Chromecast. No watch progress or watched seconds are saved: leave
-  `offerId` and `catalogueId` out, as for a trailer.
+- It starts muted; the viewer can turn the sound on. `highlightMuted={false}` starts with sound (browsers still start
+  muted before the viewer has touched the page).
+- No ads, skip buttons, recap, end screen or Chromecast, and no watch progress or watched seconds are saved.
+- `onTimeUpdate`, `onSeeked` and `onPause` report positions in the film, not on the highlight's seek bar.
 - The stream plays under the same access and DRM as the full film.
-- A stream without a highlight plays from the start like any other.
-- Safari plays protected streams through its own HLS playback, which doesn't report signals: there the full stream plays.
+- A stream without a highlight plays like any other: from `startTime`, with sound, ads and saved progress.
+- Safari plays protected streams through its own HLS playback, which doesn't report signals: there the full stream
+  plays, as for a stream without a highlight.
+- Changing `playback` on a mounted player reloads the stream from `startTime`.
 
 ## Royalties
 

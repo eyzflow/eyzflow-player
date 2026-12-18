@@ -47,10 +47,13 @@ const recapSound = recapSoundParam === null ? undefined : recapSoundParam === "1
   // `controlsScale=1.5` tries a larger control bar (theme.controlsScale, 1–2).
   const controlsScaleParam = params.has("controlsScale") ? Number(params.get("controlsScale")) : undefined;
   const startBitrateParam = params.has("startBitrate") ? Number(params.get("startBitrate")) : undefined;
+  // `loop=1` turns the config's loop on (with `playback=highlight`, the highlight starts again at its end).
+  const loop = params.get("loop") === "1";
   const config: Partial<PlayerConfig> | undefined =
-    adTag || castAppId
+    adTag || castAppId || loop
       ? {
-          ...(adTag && { features: { ...DEFAULT_FEATURES, ads: true }, ads: { adTagUrl: adTag } }),
+          ...((adTag || loop) && { features: { ...DEFAULT_FEATURES, ...(adTag && { ads: true }), ...(loop && { loop: true }) } }),
+          ...(adTag && { ads: { adTagUrl: adTag } }),
           ...(castAppId && { cast: { receiverAppId: castAppId } }),
         }
       : undefined;

@@ -238,12 +238,14 @@ export type EYZFlowPlayerProps = {
   /**
    * `"highlight"` plays only the stream's highlight (its most catchy part, marked in Stream → Signals), e.g. as a
    * preview: from its start to its end, with the seek bar covering only the highlight. At its end playback pauses
-   * (`onHighlightEnd`), or starts the highlight again when the config's `features.loop` is on. It starts muted unless
-   * the inline `config` sets `features.muted: false`; the viewer can turn the sound on. No ads, skip buttons, recap,
-   * end screen or Chromecast, and no watch progress or watched seconds are saved, so leave `offerId` and `catalogueId`
-   * as for a trailer. A stream without a highlight plays from the start like any other. Default `"full"`.
+   * (`onHighlightEnd`), or starts the highlight again when the config's `features.loop` is on. It starts muted
+   * (`highlightMuted`); the viewer can turn the sound on. No ads, skip buttons, recap, end screen or Chromecast, and
+   * no watch progress or watched seconds are saved. A stream without a highlight plays like any other. Changing it
+   * reloads the stream from `startTime`. Default `"full"`.
    */
   playback?: PlaybackMode;
+  /** With `playback: "highlight"`: start the highlight muted. Default true; the viewer can always turn the sound on. */
+  highlightMuted?: boolean;
   /** With `playback: "highlight"`: the highlight played to its end and paused there (not when looping). */
   onHighlightEnd?: () => void;
   /** About four times a second while the content plays, and after a seek. Not during an ad. */
@@ -302,6 +304,7 @@ export function EYZFlowPlayer({
   onRecapClose,
   startTime: startTimeProp,
   playback = "full",
+  highlightMuted = true,
   onHighlightEnd,
   onTimeUpdate,
   onPause,
@@ -375,9 +378,10 @@ export function EYZFlowPlayer({
 
   // Only the highlight of the app's stream (`playback: "highlight"`); a picked film plays in full.
   const highlightRequested = playback === "highlight" && playingStreamId === streamId;
-  // Watch progress ("Continue watching") of the app's film. A film the end screen picked is another entry, and a
-  // highlight is a preview: neither is saved.
-  const recordingCatalogueId = playingStreamId === streamId && !highlightRequested ? catalogueId : undefined;
+  // While only the highlight plays (a preview), no watch progress is saved; set once the stream turns out to have one.
+  const playingHighlightRef = useRef(false);
+  // Watch progress ("Continue watching") of the app's film. A film the end screen picked is another entry: not saved.
+  const recordingCatalogueId = playingStreamId === streamId ? catalogueId : undefined;
   const watchStorefrontId = typeof mergedDrmParameters?.storefront_id === "string" ? mergedDrmParameters.storefront_id : undefined;
 
   // The series' episodes: the app's list, else found from the app's episode on the storefront (EYF-557).
@@ -478,21 +482,21 @@ export function EYZFlowPlayer({
   const handleTimeUpdate = useCallback((time: number, total: number) => {
     const current = currentStreamRef.current;
     setPlaybackStart((prev) => (prev?.streamId === current ? prev : { streamId: current, position: time }));
-    recorderRef.current?.report(time, total);
+    if (!playingHighlightRef.current) recorderRef.current?.report(time, total);
     appCallbacks.current.onTimeUpdate?.(time, total);
   }, []);
   const handlePause = useCallback((time: number) => {
-    recorderRef.current?.checkpoint(time);
+    if (!playingHighlightRef.current) recorderRef.current?.checkpoint(time);
     appCallbacks.current.onPause?.(time);
   }, []);
   const loadedRef = useRef(false);
   const handleSeeked = useCallback((time: number) => {
     // The player's own move to the start position is not the viewer seeking.
-    if (loadedRef.current) recorderRef.current?.seeked(time);
+    if (loadedRef.current && !playingHighlightRef.current) recorderRef.current?.seeked(time);
     appCallbacks.current.onSeeked?.(time);
   }, []);
   const handleEnded = useCallback(() => {
-    recorderRef.current?.finish();
+    if (!playingHighlightRef.current) recorderRef.current?.finish();
     appCallbacks.current.onEnded?.();
   }, []);
 
@@ -508,17 +512,17 @@ export function EYZFlowPlayer({
     configId,
     analytics: analyticsProp !== false,
     cmcd: typeof analyticsProp === "object" && analyticsProp.cmcd === true,
-    // A film the end screen picked is another offer, and a highlight a preview: they report nothing.
-    offerId: playingStreamId === streamId && !highlightRequested ? offerId : undefined,
+    // A film the end screen picked is another offer: it reports nothing. Nor does a highlight (see use-shaka).
+    offerId: playingStreamId === streamId ? offerId : undefined,
     onLicenseError,
     // A picked stream starts at once, whatever the config says.
     // A stream the end screen picked, or an episode the viewer picked, plays at once.
     autoPlay: resolved.autoPlay || playingStreamId !== streamId || !!pickedEpisode,
-    // A highlight starts muted unless the app's inline config says otherwise.
-    muted: highlightRequested ? configProp?.features?.muted !== false : config.features.muted,
+    muted: config.features.muted,
     loop: config.features.loop,
-    // Both the Ads switch and a tag are needed: the switch turns ads off without losing the tag. None in a highlight.
-    adTagUrl: (!highlightRequested && config.features.ads && config.ads?.adTagUrl.trim()) || undefined,
+    // Both the Ads switch and a tag are needed: the switch turns ads off without losing the tag. None in a highlight
+    // (see use-shaka).
+    adTagUrl: (config.features.ads && config.ads?.adTagUrl.trim()) || undefined,
     adCountdown: config.features.adCountdown !== false,
     adCountdownSeconds: config.ads?.countdownSeconds,
     onSignal,
@@ -533,6 +537,7 @@ export function EYZFlowPlayer({
     thumbnailsUrl: typeof thumbnails === "string" && playingStreamId !== streamId ? undefined : thumbnailsUrl,
     startTime: playingStreamId === streamId ? startTime : undefined,
     highlightOnly: highlightRequested,
+    highlightMuted,
     onHighlightEnd,
     onTimeUpdate: handleTimeUpdate,
     onPause: handlePause,
@@ -549,7 +554,7 @@ export function EYZFlowPlayer({
   // Chromecast: while a session is open the TV plays, and the controls below drive it instead of the <video>.
   const cast = useCast({
     // The TV would play the whole film: no casting a highlight.
-    enabled: config.features.chromecast && !configLoading && !highlightRequested,
+    enabled: config.features.chromecast && !configLoading && !(highlightRequested && shaka.highlight),
     config: config.cast,
     streamId: playingStreamId,
     ready: shaka.loadedStreamId === playingStreamId,
@@ -588,6 +593,9 @@ export function EYZFlowPlayer({
   const { seek, play, pause, playing, currentTime, duration } = media;
   // Only the highlight plays now: no skip buttons, recap or end screen, and the seek bar covers only the highlight.
   const playingHighlight = highlightRequested && !casting ? shaka.highlight : null;
+  useEffect(() => {
+    playingHighlightRef.current = !!playingHighlight;
+  }, [playingHighlight]);
   const fullBar = { currentTime, duration, buffered: casting ? 0 : shaka.buffered };
   const bar = playingHighlight ? highlightView(playingHighlight, fullBar) : fullBar;
   const seekOnBar = useCallback(
