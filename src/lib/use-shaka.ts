@@ -20,6 +20,7 @@ import { audioOptionsFrom, shakaAudioTrackFor, type AudioOption, forcedTextTrack
 import { buildAccessToken } from "./drm";
 import { loadIma } from "./ima-loader";
 import { AdBreakSchedule } from "./ad-breaks";
+import { highlightStep } from "./highlight";
 import { SignalSchedule, type SignalRegionLike, type StreamSignal } from "./stream-signals";
 import { withTargeting } from "./ad-tag";
 import { CuePointSchedule, countdownLength, countdownSeconds, type CuePointLike } from "./ad-countdown";
@@ -86,6 +87,13 @@ export type UseShakaOptions = {
   thumbnailsUrl?: string;
   /** Where the stream starts, in seconds. Read when a stream loads. */
   startTime?: number;
+  /**
+   * Play only the stream's highlight (`playback: "highlight"`): start at it, and at its end pause, or start it again
+   * with `loop`. A stream without a highlight plays as usual. Read when a stream loads.
+   */
+  highlightOnly?: boolean;
+  /** With `highlightOnly`: the highlight played to its end and playback paused there (not with `loop`). */
+  onHighlightEnd?: () => void;
   /** About four times a second while playing, and after a seek. */
   onTimeUpdate?: (time: number, duration: number) => void;
   onPause?: (time: number) => void;
@@ -153,6 +161,8 @@ export type UseShakaReturn = {
   ended: boolean;
   /** The stream marks its closing credits (a closing credits signal). */
   hasClosingCredits: boolean;
+  /** The stream's highlight (its most catchy part), or null when it marks none. */
+  highlight: StreamSignal | null;
   play: () => void;
   pause: () => void;
   seek: (seconds: number) => void;
@@ -227,6 +237,7 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
   const [activeSignal, setActiveSignal] = useState<StreamSignal | null>(null);
   const [ended, setEnded] = useState(false);
   const [hasClosingCredits, setHasClosingCredits] = useState(false);
+  const [highlight, setHighlight] = useState<StreamSignal | null>(null);
   const thumbnailsTrackRef = useRef<number | null>(null);
   const [hasThumbnails, setHasThumbnails] = useState(false);
   // Compared on each time update, so the state (and onSignal) only changes when playback enters or leaves a signal.
@@ -366,11 +377,13 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
     setActiveSignal(null);
     setEnded(false);
     setHasClosingCredits(false);
+    setHighlight(null);
     thumbnailsTrackRef.current = null;
     setHasThumbnails(false);
     // Read once per load, so changing them doesn't restart what plays.
     const prefs = loadPrefsRef.current;
     const startTime = prefs.startTime && prefs.startTime > 0 ? prefs.startTime : null;
+    const highlightOnly = prefs.highlightOnly === true;
 
     // Client-side ads through Shaka's ad manager and IMA. The SDK starts loading now, alongside the licence and
     // manifest, so a pre-roll is usually ready by the time the content is.
@@ -526,8 +539,30 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
       if (!region) return;
       if (!adBreaks.addRegion(region) && signals.addRegion(region)) {
         if (signals.has("closing_credits")) setHasClosingCredits(true);
+        const found = signals.highlight();
+        if (found) setHighlight(found);
         updateSignal();
       }
+    };
+    // Only the highlight plays (`highlightOnly`): kept inside it, and at its end paused or started again.
+    let highlightEnded = false;
+    const reachHighlightEnd = (h: StreamSignal) => {
+      if (loadPrefsRef.current.loop) {
+        video.currentTime = h.start;
+        void video.play().catch(() => {});
+        return;
+      }
+      if (!video.paused) video.pause();
+      if (highlightEnded) return;
+      highlightEnded = true;
+      loadPrefsRef.current.onHighlightEnd?.();
+    };
+    const keepInHighlight = () => {
+      const h = highlightOnly && !adPlayingRef.current && !seeking ? signals.highlight() : null;
+      if (!h) return;
+      const step = highlightStep(h, video.currentTime);
+      if (step === "toStart") video.currentTime = h.start;
+      else if (step === "end" && !video.paused) reachHighlightEnd(h);
     };
     const checkAdBreak = () => {
       const now = video.currentTime;
@@ -615,6 +650,7 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
       checkAdBreak();
       updateCountdown();
       updateSignal();
+      keepInHighlight();
       if (!adPlayingRef.current) onTimeUpdateRef.current?.(video.currentTime, Number.isFinite(video.duration) ? video.duration : 0);
     };
     const onAddTrack = () => { if (!cancelled) bindCueTrack(); };
@@ -623,6 +659,10 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
     };
     const onPlay = () => {
       if (cancelled || heldRef.current) return;
+      // Play again at the highlight's end starts it over.
+      const h = highlightOnly ? signals.highlight() : null;
+      if (h && highlightStep(h, video.currentTime) === "end") video.currentTime = h.start;
+      highlightEnded = false;
       setPlaying(true);
       setEnded(false);
       updateCountdown();
@@ -636,6 +676,9 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
     };
     const onEnded = () => {
       if (cancelled || heldRef.current) return;
+      // A highlight that runs to the film's end ends there.
+      const h = highlightOnly && !adPlayingRef.current ? signals.highlight() : null;
+      if (h) reachHighlightEnd(h);
       setEnded(true);
       if (!adPlayingRef.current) onEndedRef.current?.();
     };
@@ -853,6 +896,9 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
         const manifestUrl = streamManifestUrl(streamId, format) + (nativeFairPlay ? startTimeFragment(startTime) : "");
         await player.load(manifestUrl, nativeFairPlay ? undefined : startTime);
         if (cancelled) return;
+        // The highlight's regions came with the manifest: start there, unless the start time is already inside it.
+        const startHighlight = highlightOnly ? signals.highlight() : null;
+        if (startHighlight && highlightStep(startHighlight, video.currentTime) !== "play") video.currentTime = startHighlight.start;
         setLoadedStreamId(streamId);
         const subtitleLanguage = prefs.preferredSubtitleLanguage;
         if (subtitleLanguage) {
@@ -1083,6 +1129,7 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
     skipSignal,
     ended,
     hasClosingCredits,
+    highlight,
     play,
     pause,
     seek,

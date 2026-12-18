@@ -9,6 +9,7 @@ import { ControlBar } from "./controls/ControlBar";
 import { adCountdownLabel } from "../lib/ad-countdown";
 import { unmuteLabel } from "../lib/autoplay";
 import { skipButtonFor, skipSignalLabel, type StreamSignal } from "../lib/stream-signals";
+import { highlightToStream, highlightView, type PlaybackMode } from "../lib/highlight";
 import { overlayMoment, type SignalOverlayContext } from "../lib/signal-overlay";
 import { cornerVideoSize, endScreenLabels, endScreenPhase, endScreenSettings, type EndScreenItem, type EndScreenOptions } from "../lib/end-screen";
 import { EndScreen } from "./EndScreen";
@@ -234,6 +235,17 @@ export type EYZFlowPlayerProps = {
   onRecapClose?: () => void;
   /** Where `streamId` starts, in seconds, e.g. to resume. A stream the end screen picks starts at the beginning. */
   startTime?: number;
+  /**
+   * `"highlight"` plays only the stream's highlight (its most catchy part, marked in Stream → Signals), e.g. as a
+   * preview: from its start to its end, with the seek bar covering only the highlight. At its end playback pauses
+   * (`onHighlightEnd`), or starts the highlight again when the config's `features.loop` is on. It starts muted unless
+   * the inline `config` sets `features.muted: false`; the viewer can turn the sound on. No ads, skip buttons, recap,
+   * end screen or Chromecast, and no watch progress or watched seconds are saved, so leave `offerId` and `catalogueId`
+   * as for a trailer. A stream without a highlight plays from the start like any other. Default `"full"`.
+   */
+  playback?: PlaybackMode;
+  /** With `playback: "highlight"`: the highlight played to its end and paused there (not when looping). */
+  onHighlightEnd?: () => void;
   /** About four times a second while the content plays, and after a seek. Not during an ad. */
   onTimeUpdate?: (time: number, duration: number) => void;
   /** The viewer paused the content (not an ad break or the end). */
@@ -289,6 +301,8 @@ export function EYZFlowPlayer({
   onRecapOpen,
   onRecapClose,
   startTime: startTimeProp,
+  playback = "full",
+  onHighlightEnd,
   onTimeUpdate,
   onPause,
   onSeeked,
@@ -359,8 +373,11 @@ export function EYZFlowPlayer({
         ? thumbnails
         : defaultThumbnailsUrl(STREAM_CDN_ORIGIN, playingStreamId);
 
-  // Watch progress ("Continue watching") of the app's film. A film the end screen picked is another entry: not saved.
-  const recordingCatalogueId = playingStreamId === streamId ? catalogueId : undefined;
+  // Only the highlight of the app's stream (`playback: "highlight"`); a picked film plays in full.
+  const highlightRequested = playback === "highlight" && playingStreamId === streamId;
+  // Watch progress ("Continue watching") of the app's film. A film the end screen picked is another entry, and a
+  // highlight is a preview: neither is saved.
+  const recordingCatalogueId = playingStreamId === streamId && !highlightRequested ? catalogueId : undefined;
   const watchStorefrontId = typeof mergedDrmParameters?.storefront_id === "string" ? mergedDrmParameters.storefront_id : undefined;
 
   // The series' episodes: the app's list, else found from the app's episode on the storefront (EYF-557).
@@ -491,16 +508,17 @@ export function EYZFlowPlayer({
     configId,
     analytics: analyticsProp !== false,
     cmcd: typeof analyticsProp === "object" && analyticsProp.cmcd === true,
-    // A film the end screen picked is another offer: it reports nothing.
-    offerId: playingStreamId === streamId ? offerId : undefined,
+    // A film the end screen picked is another offer, and a highlight a preview: they report nothing.
+    offerId: playingStreamId === streamId && !highlightRequested ? offerId : undefined,
     onLicenseError,
     // A picked stream starts at once, whatever the config says.
     // A stream the end screen picked, or an episode the viewer picked, plays at once.
     autoPlay: resolved.autoPlay || playingStreamId !== streamId || !!pickedEpisode,
-    muted: config.features.muted,
+    // A highlight starts muted unless the app's inline config says otherwise.
+    muted: highlightRequested ? configProp?.features?.muted !== false : config.features.muted,
     loop: config.features.loop,
-    // Both the Ads switch and a tag are needed: the switch turns ads off without losing the tag.
-    adTagUrl: (config.features.ads && config.ads?.adTagUrl.trim()) || undefined,
+    // Both the Ads switch and a tag are needed: the switch turns ads off without losing the tag. None in a highlight.
+    adTagUrl: (!highlightRequested && config.features.ads && config.ads?.adTagUrl.trim()) || undefined,
     adCountdown: config.features.adCountdown !== false,
     adCountdownSeconds: config.ads?.countdownSeconds,
     onSignal,
@@ -514,6 +532,8 @@ export function EYZFlowPlayer({
     // A custom track belongs to the app's stream, not to one the end screen picked.
     thumbnailsUrl: typeof thumbnails === "string" && playingStreamId !== streamId ? undefined : thumbnailsUrl,
     startTime: playingStreamId === streamId ? startTime : undefined,
+    highlightOnly: highlightRequested,
+    onHighlightEnd,
     onTimeUpdate: handleTimeUpdate,
     onPause: handlePause,
     onSeeked: handleSeeked,
@@ -528,7 +548,8 @@ export function EYZFlowPlayer({
 
   // Chromecast: while a session is open the TV plays, and the controls below drive it instead of the <video>.
   const cast = useCast({
-    enabled: config.features.chromecast && !configLoading,
+    // The TV would play the whole film: no casting a highlight.
+    enabled: config.features.chromecast && !configLoading && !highlightRequested,
     config: config.cast,
     streamId: playingStreamId,
     ready: shaka.loadedStreamId === playingStreamId,
@@ -565,6 +586,18 @@ export function EYZFlowPlayer({
 
   const { activeSignal, skipSignal, adPlaying, state, ended, hasClosingCredits, hasThumbnails, getThumbnail } = shaka;
   const { seek, play, pause, playing, currentTime, duration } = media;
+  // Only the highlight plays now: no skip buttons, recap or end screen, and the seek bar covers only the highlight.
+  const playingHighlight = highlightRequested && !casting ? shaka.highlight : null;
+  const fullBar = { currentTime, duration, buffered: casting ? 0 : shaka.buffered };
+  const bar = playingHighlight ? highlightView(playingHighlight, fullBar) : fullBar;
+  const seekOnBar = useCallback(
+    (time: number) => seek(playingHighlight ? highlightToStream(playingHighlight, time) : time),
+    [seek, playingHighlight],
+  );
+  const thumbnailOnBar = useCallback(
+    (time: number) => getThumbnail(playingHighlight ? highlightToStream(playingHighlight, time) : time),
+    [getThumbnail, playingHighlight],
+  );
 
   // The browser's video stays still while the TV plays, also when its autoplay comes after the session (a page that
   // rejoins a running session).
@@ -598,7 +631,7 @@ export function EYZFlowPlayer({
   const endSettings = endScreenSettings(config, endScreen);
   const nearEnd = duration > 0 && currentTime >= duration - 1;
   const endShownPhase =
-    endScreen && !overlayShown && !adPlaying && state === "ready"
+    endScreen && !playingHighlight && !overlayShown && !adPlaying && state === "ready"
       ? endScreenPhase(endSettings, {
           signal: activeSignal,
           ended: ended || nearEnd,
@@ -651,7 +684,7 @@ export function EYZFlowPlayer({
   }, [endPhase, dismissMoment]);
 
   // Recap: loaded per stream; a custom URL belongs to the app's stream, not to one the end screen picked.
-  const recapEnabled = recapProp !== false && config.features.recap !== false;
+  const recapEnabled = recapProp !== false && config.features.recap !== false && !playingHighlight;
   const recapUrl = typeof recapProp === "string" && playingStreamId === streamId ? recapProp : undefined;
   const recapLanguagesKey = recapLanguages(preferredSubtitleLanguage, preferredAudioLanguage).join(",");
   // Kept with what it was loaded for, so a recap never outlives its stream, URL or languages.
@@ -714,7 +747,7 @@ export function EYZFlowPlayer({
 
   // The signal is the browser video's, which stands still while casting.
   const showSkip =
-    config.features.skipButtons !== false && !adPlaying && state === "ready" && !overlayShown && !endPhase && !casting && !recapShownSlides;
+    config.features.skipButtons !== false && !playingHighlight && !adPlaying && state === "ready" && !overlayShown && !endPhase && !casting && !recapShownSlides;
 
   // The viewer's subtitle size (Settings), remembered in this browser.
   const [subtitleSize, setSubtitleSize] = useState<SubtitleSize>(() => readSubtitleSize());
@@ -871,16 +904,16 @@ export function EYZFlowPlayer({
           if (config.features.captions) toggleCaptions();
           break;
         default:
-          if (/^[0-9]$/.test(e.key) && duration) {
+          if (/^[0-9]$/.test(e.key) && bar.duration) {
             setKeySeeking(true);
-            seek((duration * Number(e.key)) / 10);
+            seekOnBar((bar.duration * Number(e.key)) / 10);
             break;
           }
           return;
       }
       e.preventDefault();
     },
-    [resetHideTimer, controlsActive, videoRef, seek, stepBy, steps.arrowKeys, steps.buttons, setVolume, setMuted, volume, muted, duration, toggleCaptions, togglePlay, showFlash, config.features.captions, neighbours.next, neighbours.previous, playEpisode],
+    [resetHideTimer, controlsActive, videoRef, stepBy, steps.arrowKeys, steps.buttons, setVolume, setMuted, volume, muted, bar.duration, seekOnBar, toggleCaptions, togglePlay, showFlash, config.features.captions, neighbours.next, neighbours.previous, playEpisode],
   );
 
   useEffect(() => {
@@ -1164,9 +1197,9 @@ export function EYZFlowPlayer({
       {barShown && (
         <ControlBar
           playing={playing}
-          currentTime={currentTime}
-          duration={duration}
-          buffered={casting ? 0 : shaka.buffered}
+          currentTime={bar.currentTime}
+          duration={bar.duration}
+          buffered={bar.buffered}
           volume={volume}
           muted={muted}
           tracks={shaka.tracks}
@@ -1182,7 +1215,7 @@ export function EYZFlowPlayer({
           containerRef={containerRef}
           onPlay={play}
           onPause={pause}
-          onSeek={seek}
+          onSeek={seekOnBar}
           onVolume={setVolume}
           onMute={setMuted}
           onSelectTrack={shaka.selectTrack}
@@ -1191,7 +1224,7 @@ export function EYZFlowPlayer({
           onSelectAudio={media.selectAudio}
           onToggleCaptions={toggleCaptions}
           onMenuOpenChange={setMenuOpen}
-          getThumbnail={hasThumbnails ? getThumbnail : undefined}
+          getThumbnail={hasThumbnails ? thumbnailOnBar : undefined}
           recap={offer ? { label: offer.recap === "season" ? offerLabels.previously : offerLabels.openRecap, onOpen: () => openRecap(offer.recap) } : undefined}
           nextEpisode={
             neighbours.next

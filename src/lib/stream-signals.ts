@@ -1,12 +1,14 @@
 /**
- * The intro, recap and credits marked on a stream in the dashboard (Stream → Signals). The backend writes each one
- * into the MPD as an Event in an EventStream with this scheme, `messageData` holding the type and an optional label
- * (`intro` or `intro:Season 2 intro`); Shaka reports them as timeline regions.
+ * The intro, recap, credits and highlight marked on a stream in the dashboard (Stream → Signals). The backend writes
+ * each one into the MPD as an Event in an EventStream with this scheme, `messageData` holding the type and an optional
+ * label (`intro` or `intro:Season 2 intro`); Shaka reports them as timeline regions.
  */
 export const SIGNAL_SCHEME = "urn:eyzflow:signal";
 
-export const STREAM_SIGNAL_TYPES = ["intro", "recap", "opening_credits", "closing_credits"] as const;
+export const STREAM_SIGNAL_TYPES = ["intro", "recap", "opening_credits", "closing_credits", "highlight"] as const;
 export type StreamSignalType = (typeof STREAM_SIGNAL_TYPES)[number];
+/** The types playback can be "in" and skip: every type but the highlight, which `playback: "highlight"` plays. */
+export type SkippableSignalType = Exclude<StreamSignalType, "highlight">;
 
 export type StreamSignal = {
   id: string;
@@ -79,11 +81,21 @@ export class SignalSchedule {
     return this.signals.size;
   }
 
-  /** The signal covering `time`; with overlapping spans, the one that started last. */
+  /** The stream's highlight (its most catchy part), or null when it marks none. */
+  highlight(): StreamSignal | null {
+    for (const signal of this.signals.values()) if (signal.type === "highlight") return signal;
+    return null;
+  }
+
+  /**
+   * The intro, recap or credits covering `time`; with overlapping spans, the one that started last. Never the
+   * highlight: it gets no skip button and doesn't hide one.
+   */
   at(time: number): StreamSignal | null {
     if (!Number.isFinite(time)) return null;
     let found: StreamSignal | null = null;
     for (const signal of this.signals.values()) {
+      if (signal.type === "highlight") continue;
       if (time < signal.start || time >= signal.end - SIGNAL_END_SLACK_S) continue;
       if (!found || signal.start > found.start) found = signal;
     }
@@ -91,7 +103,7 @@ export class SignalSchedule {
   }
 }
 
-const LABELS: Record<string, Record<StreamSignalType, string>> = {
+const LABELS: Record<string, Record<SkippableSignalType, string>> = {
   en: { intro: "Skip intro", recap: "Skip recap", opening_credits: "Skip credits", closing_credits: "Skip credits" },
   de: {
     intro: "Intro überspringen",
@@ -132,21 +144,23 @@ export const DEFAULT_SKIP_BUTTON_TYPES: Required<SkipButtonTypes> = {
   closingCredits: false,
 };
 
-const SKIP_TYPE_KEY: Record<StreamSignalType, keyof SkipButtonTypes> = {
+const SKIP_TYPE_KEY: Record<SkippableSignalType, keyof SkipButtonTypes> = {
   intro: "intro",
   recap: "recap",
   opening_credits: "openingCredits",
   closing_credits: "closingCredits",
 };
 
-/** Whether `type` gets a skip button under `types` (the config's section, maybe partial or missing). */
+/** Whether `type` gets a skip button under `types` (the config's section, maybe partial or missing). Never the highlight. */
 export function skipButtonFor(type: StreamSignalType, types?: SkipButtonTypes): boolean {
+  if (type === "highlight") return false;
   const key = SKIP_TYPE_KEY[type];
   return types?.[key] ?? DEFAULT_SKIP_BUTTON_TYPES[key];
 }
 
-/** The skip button's text in the viewer's language (en, de, fr, nl; English otherwise). */
+/** The skip button's text in the viewer's language (en, de, fr, nl; English otherwise). Empty for the highlight. */
 export function skipSignalLabel(type: StreamSignalType, language?: string): string {
+  if (type === "highlight") return "";
   const lang = (language ?? (typeof navigator !== "undefined" ? navigator.language : "en")).toLowerCase().split("-")[0];
   return (LABELS[lang] ?? LABELS.en)[type];
 }

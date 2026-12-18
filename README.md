@@ -7,7 +7,7 @@ React video player for EYZFlow streams, built on [Shaka Player](https://github.c
 The package ships its TypeScript sources, so it installs straight from GitHub:
 
 ```bash
-npm install github:eyzflow/eyzflow-player#v0.20.0
+npm install github:eyzflow/eyzflow-player#v0.21.0
 ```
 
 React 18 or later is a peer dependency. Releases are tagged; see the [CHANGELOG](CHANGELOG.md).
@@ -56,6 +56,8 @@ export function Watch() {
 | `onEpisodeChange` | `(episode, { source, preventDefault }) => void` | The viewer picked another episode. Without `preventDefault()` it plays in place. See [Episodes](#episodes). |
 | `renderOverlay` | `(context: SignalOverlayContext) => ReactNode` | Your own UI over the player at a signal or after the end, e.g. similar films at the closing credits. See [Overlay](#overlay-at-the-credits). |
 | `startTime` | `number` | Where `streamId` starts, in seconds, e.g. to resume. A film the end screen picks starts at the beginning. |
+| `playback` | `"full" \| "highlight"` | `"highlight"` plays only the stream's highlight, e.g. as a muted preview. See [Highlight](#highlight-only). Default `"full"`. |
+| `onHighlightEnd` | `() => void` | With `playback: "highlight"`: the highlight played to its end and paused there. |
 | `preferredAudioLanguage` | `string` | Audio language to start in when the stream has it (`"de"`, `"fr-BE"`, `"deu"` all match German). |
 | `preferredSubtitleLanguage` | `string` | Subtitles shown from the start when the stream has them in this language; otherwise none. |
 | `maxBitrate` | `number` | Highest bitrate the player picks, in bits per second (video and audio together). Wins over the config's `maxBitrate`. |
@@ -138,6 +140,27 @@ The intro, recap, opening and closing credits marked on a stream in the dashboar
 - `features.skipButtons: false` hides the button. The signal is still reported to `onSignal`.
 - `skipButtonTypes` picks the types with a button: `{ intro, recap, openingCredits, closingCredits }`, by default all but `closingCredits` (skipping the closing credits only ends the film; the end screen belongs there). Missing types keep the default.
 - `onSignal` gets `{ id, type, start, end, label }` when playback enters a signal (`type` is `intro`, `recap`, `opening_credits` or `closing_credits`), and `null` when it leaves.
+
+## Highlight only
+
+The highlight is the most catchy part of a stream, marked in the dashboard (Stream → Signals) and carried in the
+stream's manifest like the intro and credits. `playback="highlight"` plays only that part, e.g. as a preview in a hero
+banner or on hover:
+
+```tsx
+<EYZFlowPlayer streamId={id} playerKey={key} playback="highlight" autoPlay onHighlightEnd={() => showFullFilmButton()} />
+```
+
+- It starts at the highlight's start, and the seek bar covers only the highlight (0:00 to its length).
+- At the highlight's end playback pauses and `onHighlightEnd` fires; Play starts it again. With the config's
+  `features.loop`, it starts the highlight again instead.
+- It starts muted; the viewer can turn the sound on. To start with sound, pass `config={{ features: { ...features,
+  muted: false } }}` (browsers still start muted before the viewer has touched the page).
+- No ads, skip buttons, recap, end screen or Chromecast. No watch progress or watched seconds are saved: leave
+  `offerId` and `catalogueId` out, as for a trailer.
+- The stream plays under the same access and DRM as the full film.
+- A stream without a highlight plays from the start like any other.
+- Safari plays protected streams through its own HLS playback, which doesn't report signals: there the full stream plays.
 
 ## Royalties
 

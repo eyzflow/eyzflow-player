@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.21.0
+
+- Highlight only (EYF-1103): `playback="highlight"` plays only the stream's highlight, the most catchy part marked in
+  Stream → Signals, e.g. as a muted preview. It starts there, the seek bar covers only the highlight, and at its end
+  playback pauses (`onHighlightEnd`) or starts it again with `features.loop`. No ads, skip buttons, recap, end screen,
+  Chromecast or saved progress. A stream without a highlight plays like any other; older players ignore the marker.
+
 ## 0.20.0
 
 - Starting quality (EYF-1003): `startBitrate`, or `startBitrate` in the player config, is the bitrate the player

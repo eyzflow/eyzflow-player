@@ -25,6 +25,8 @@ export function PlayerPage() {
   // `progressLog=1` logs the saves to the console instead. `startTime` is the resume point.
   const catalogueId = params.get("catalogueId") ?? undefined;
   const startTime = params.has("startTime") ? Number(params.get("startTime")) : undefined;
+  // `playback=highlight` plays only the stream's highlight (Stream → Signals), muted, as a preview.
+  const playback = params.get("playback") === "highlight" ? "highlight" : undefined;
   const progressLog = params.get("progressLog") === "1" ? loggingProgressStore : undefined;
   // Recap: `recap=0` turns it off, `recap=<url>` reads that recap VTT instead of the stream's own.
   const recapParam = params.get("recap");
@@ -90,6 +92,8 @@ const recapSound = recapSoundParam === null ? undefined : recapSoundParam === "1
         catalogueId={catalogueId}
         watchProgressStore={progressLog}
         startTime={startTime}
+        playback={playback}
+        onHighlightEnd={() => console.info("[EYZFlowPlayer] highlight ended")}
         recap={recap}
         lastWatchedAt={lastWatchedAt}
         seasonRecap={seasonRecap}
