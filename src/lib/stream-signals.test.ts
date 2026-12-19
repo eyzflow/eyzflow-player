@@ -86,3 +86,33 @@ describe("skipButtonFor", () => {
     expect(skipButtonFor("intro", types)).toBe(true);
   });
 });
+
+describe("highlight", () => {
+  const highlightRegion = (id: string, start: number, end: number, messageData?: string) => ({
+    schemeIdUri: SIGNAL_SCHEME,
+    id,
+    startTime: start,
+    endTime: end,
+    eventNode: messageData === undefined ? null : { attributes: { messageData } },
+  });
+
+  it("is read from messageData and found by highlight()", () => {
+    const s = new SignalSchedule();
+    expect(s.addRegion(highlightRegion("9", 750, 825, "highlight"))).toBe(true);
+    expect(s.highlight()).toEqual({ id: "highlight-9", type: "highlight", start: 750, end: 825, label: null });
+  });
+
+  it("is never the signal playback is in, so it neither shows nor hides a skip button", () => {
+    const s = new SignalSchedule();
+    s.addRegion(highlightRegion("1", 0, 60, "highlight"));
+    s.addRegion(highlightRegion("2", 5, 30, "intro"));
+    expect(s.at(2)).toBeNull();
+    expect(s.at(10)?.type).toBe("intro");
+    expect(skipButtonFor("highlight")).toBe(false);
+    expect(skipSignalLabel("highlight", "en")).toBe("");
+  });
+
+  it("is null when the stream marks none", () => {
+    expect(new SignalSchedule().highlight()).toBeNull();
+  });
+});
