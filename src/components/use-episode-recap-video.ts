@@ -30,7 +30,7 @@ const START_TIMEOUT_MS = 5000;
  */
 export function useEpisodeRecapVideo(options: {
   /** Ask for licences (the film being watched is protected): with the viewer's authorization and the player's parameters. */
-  drm?: { authorizationKey: string; parameters?: Record<string, unknown> } | null;
+  drm?: { authorizationKey: () => Promise<string>; parameters?: Record<string, unknown> } | null;
   /** Sound under the moments when the viewer never chose (`recapSound` / `features.recapSound`). */
   defaultSound: boolean;
   /** The film's `startBitrate` (EYF-1003): moments start at it, within the recap's 720p. */
@@ -107,7 +107,7 @@ export function useEpisodeRecapVideo(options: {
           manifest: { retryParameters: { maxAttempts: 1 } },
         });
         const licence = drmRef.current;
-        if (licence) configureDrm(api, shaka, stream, licence.authorizationKey, () => drmRef.current?.parameters ?? {});
+        if (licence) configureDrm(api, shaka, stream, () => (drmRef.current ?? licence).authorizationKey(), () => drmRef.current?.parameters ?? {});
         player.current = { api, stream: null, loading: null };
       }
       const p = player.current;

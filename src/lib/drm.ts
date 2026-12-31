@@ -31,22 +31,24 @@ export function drmServers(streamId: string) {
 
 /**
  * Points Shaka at the eyzflow licence servers and adds the access token to every licence request. The parameters are
- * read per request, so a renewed player token (parameters.player_token) is always the one sent.
+ * read per request, so a renewed player token (parameters.player_token) is always the one sent; so is the
+ * authorization, when given as a function (Shaka waits for its promise).
  */
 export function configureDrm(
   player: ShakaPlayerApi,
   shaka: ShakaGlobal,
   streamId: string,
-  authorizationKey: string,
+  authorizationKey: string | (() => string | Promise<string>),
   parameters: Record<string, unknown> | (() => Record<string, unknown>) = {},
 ): void {
   player.configure({ drm: drmServers(streamId) });
 
   const read = typeof parameters === "function" ? parameters : () => parameters;
   const LICENSE = shaka.net.NetworkingEngine.RequestType.LICENSE;
-  player.getNetworkingEngine().registerRequestFilter((type, request) => {
+  const authorization = typeof authorizationKey === "function" ? authorizationKey : () => authorizationKey;
+  player.getNetworkingEngine().registerRequestFilter(async (type, request) => {
     if (type === LICENSE) {
-      request.headers["access-token"] = buildAccessToken(authorizationKey, read());
+      request.headers["access-token"] = buildAccessToken(await authorization(), read());
     }
   });
 }

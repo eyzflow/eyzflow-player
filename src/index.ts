@@ -23,6 +23,7 @@ export type {
 } from "./lib/end-screen";
 export { eyzflowWatchHistoryStore } from "./lib/watch-progress";
 export type { EYZFlowWatchHistoryTarget, WatchProgress, WatchProgressStore } from "./lib/watch-progress";
+export type { GetAuthorization } from "./lib/viewer-authorization";
 export { loadRecap, parseRecapVtt } from "./lib/recap";
 export { findRecapOffer, recapBeforePlay } from "./lib/recap-before-play";
 export type { FindRecapOfferOptions, RecapBeforePlayInput, RecapOfferBeforePlay } from "./lib/recap-before-play";

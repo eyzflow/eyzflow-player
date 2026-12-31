@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.22.0
+
+- Long pauses (EYF-1176): a protected film no longer stops with error 6014 when its DRM licence runs out (3 hours by
+  default, also while paused). The player loads the stream again where it was and asks for a new licence: at once while
+  playing, else when the viewer plays or seeks. Audio, subtitles and speed stay, and no pre-roll plays again. Not on
+  Safari's FairPlay yet, which doesn't report that a licence ran out.
+- `getAuthorization` gives the player the viewer's current token for licences, session heartbeats, watched seconds and
+  watch progress. Without it, they keep using `drmAuthorizationKey`, which may have run out after a long pause.
+- A renewal refused because the viewer's access ended gives "Your access to this video has ended.".
+
 ## 0.21.0
 
 - Highlight only (EYF-1103): `playback="highlight"` plays only the stream's highlight, the most catchy part marked in
