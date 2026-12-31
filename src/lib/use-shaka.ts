@@ -4,6 +4,8 @@ import { startPlayback } from "./autoplay";
 import { configureDrm } from "./drm";
 import { manifestFormatFor, probeKeySystems, startTimeFragment, streamManifestUrl } from "./manifest";
 import { getDeviceId } from "./device";
+import { ACCESS_ENDED_MESSAGE, LICENSE_EXPIRED_CODE, licenceRefused, LicenseRenewal } from "./license-renewal";
+import { AUTHORIZATION_REFRESH_MS, type ViewerAuthorization } from "./viewer-authorization";
 import {
   closePlaybackSession,
   heartbeatPlaybackSession,
@@ -39,6 +41,8 @@ export type UseShakaOptions = {
   deferLoad?: boolean;
   isProtected: boolean;
   drmAuthorizationKey?: string;
+  /** The viewer's current authorization, for every request; `drmAuthorizationKey` is what it starts as. */
+  authorization: ViewerAuthorization;
   drmParameters?: Record<string, unknown>;
   autoPlay?: boolean;
   muted?: boolean;
@@ -106,6 +110,8 @@ export type UseShakaOptions = {
 };
 
 export type UseShakaReturn = {
+  /** The DRM licence ran out and the stream is loading again where it was (`state` stays "ready"). */
+  renewing: boolean;
   /**
    * Holds the content's reporting while the player uses the video for something that is not watching (the recap
    * playing moments of the film): no time updates, pauses, seeks or signals reach the app or the watch progress, the
@@ -188,7 +194,7 @@ export type UseShakaReturn = {
 };
 
 export function useShaka(options: UseShakaOptions): UseShakaReturn {
-  const { streamId, deferLoad = false, highlightOnly: highlightOnlyOption = false, isProtected, drmAuthorizationKey, drmParameters, deviceName, autoPlay, muted: initMuted, loop, onReady, onError, onLimitReached, playerKey, configId, analytics = true, cmcd = false, offerId, adTagUrl, adCountdown: adCountdownOn = true, adCountdownSeconds, onLicenseError, onSignal, onTimeUpdate: onTimeUpdateCb, onPause: onPauseCb, onSeeked: onSeekedCb, onEnded: onEndedCb } = options;
+  const { streamId, deferLoad = false, highlightOnly: highlightOnlyOption = false, isProtected, drmAuthorizationKey, authorization, drmParameters, deviceName, autoPlay, muted: initMuted, loop, onReady, onError, onLimitReached, playerKey, configId, analytics = true, cmcd = false, offerId, adTagUrl, adCountdown: adCountdownOn = true, adCountdownSeconds, onLicenseError, onSignal, onTimeUpdate: onTimeUpdateCb, onPause: onPauseCb, onSeeked: onSeekedCb, onEnded: onEndedCb } = options;
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const adContainerRef = useRef<HTMLDivElement | null>(null);
@@ -235,6 +241,9 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
   // Builds the licence header the way the request filter does, for the Cast receiver.
   const accessTokenRef = useRef<(() => string) | null>(null);
   const [loadedStreamId, setLoadedStreamId] = useState<string | null>(null);
+  const [renewing, setRenewing] = useState(false);
+  // While the stream loads again for a new licence: where it goes on, and whether it plays. The controls change these.
+  const renewalRef = useRef<{ position: number; resume: boolean } | null>(null);
   const [activeCueLines, setActiveCueLines] = useState<string[]>([]);
   const [activeSignal, setActiveSignal] = useState<StreamSignal | null>(null);
   const [ended, setEnded] = useState(false);
@@ -382,6 +391,12 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
     setHighlight(null);
     thumbnailsTrackRef.current = null;
     setHasThumbnails(false);
+    setRenewing(false);
+    // The DRM licence runs out after a few hours, also while paused; then the stream loads again where it was.
+    const renewal = new LicenseRenewal();
+    let renewLicence: () => void = () => {};
+    // Fails the renewal under way, for an error Shaka reports outside its load.
+    let failRenewal: ((error: unknown) => void) | null = null;
     // Read once per load, so changing them doesn't restart what plays.
     const prefs = loadPrefsRef.current;
     const startTime = prefs.startTime && prefs.startTime > 0 ? prefs.startTime : null;
@@ -613,12 +628,16 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
       setAdCountdown(left);
     };
     const onSeeking = () => {
+      if (renewal.renewing) return;
       seeking = true;
+      // Nothing decodes at the new place without a licence.
+      if (!cancelled && renewal.waiting) renewLicence();
       if (heldRef.current) return;
       if (!cancelled) setEnded(false);
       updateCountdown();
     };
     const onSeeked = () => {
+      if (renewal.renewing) return;
       seeking = false;
       // A newer seek aborts the one before it, so `seeked` only comes once the last of a run of quick seeks arrived.
       pendingSeekRef.current = null;
@@ -660,8 +679,17 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
     };
     window.addEventListener("pagehide", endSession);
 
+    // Keeps the viewer's authorization current for the requests that can't wait for it (watched seconds, watch
+    // progress, a closing session): every minute, and as soon as the viewer is back at the page.
+    const refreshAuthorization = () => void authorization.refresh();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refreshAuthorization();
+    };
+    const authorizationTimer = drmAuthorizationKey ? setInterval(refreshAuthorization, AUTHORIZATION_REFRESH_MS) : null;
+    if (drmAuthorizationKey) document.addEventListener("visibilitychange", onVisible);
+
     const onTimeUpdate = () => {
-      if (cancelled) return;
+      if (cancelled || renewal.renewing) return;
       if (heldRef.current) {
         // Not played through: no ad marker between here and the next tick counts as passed.
         lastTime = video.currentTime;
@@ -684,7 +712,14 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
       if (!cancelled && Number.isFinite(video.duration)) setDuration(video.duration);
     };
     const onPlay = () => {
-      if (cancelled || heldRef.current) return;
+      if (cancelled) return;
+      if (renewal.renewing) {
+        // Played by the browser's own controls (media keys, picture in picture) meanwhile.
+        if (renewalRef.current) renewalRef.current.resume = true;
+        return;
+      }
+      if (renewal.waiting) renewLicence();
+      if (heldRef.current) return;
       // Play outside the highlight (at its end, say) starts it over.
       const h = highlightOnly ? signals.highlight() : null;
       if (h && highlightStep(h, video.currentTime) !== "play") video.currentTime = h.start;
@@ -694,14 +729,14 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
       updateCountdown();
     };
     const onPause = () => {
-      if (cancelled || heldRef.current) return;
+      if (cancelled || heldRef.current || renewal.renewing) return;
       setPlaying(false);
       updateCountdown();
       // The content pauses under an ad, and at its end: neither is the viewer pausing.
       if (!adPlayingRef.current && !video.ended) onPauseRef.current?.(video.currentTime);
     };
     const onEnded = () => {
-      if (cancelled || heldRef.current) return;
+      if (cancelled || heldRef.current || renewal.renewing) return;
       // A highlight that runs to the film's end ends there.
       const h = highlightOnly && !adPlayingRef.current ? signals.highlight() : null;
       if (h) reachHighlightEnd(h);
@@ -784,6 +819,21 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
       player.addEventListener("error", (event: Event) => {
         if (cancelled) return;
         const detail = (event as CustomEvent<ShakaError>).detail;
+        if (detail?.code === LICENSE_EXPIRED_CODE && loadDone) {
+          const step = renewal.expire(!video.paused);
+          if (step === "ignore") return;
+          if (step !== "fail") {
+            collector?.recordError({ code: LICENSE_EXPIRED_CODE, category: detail.category ?? null, message: "licence expired, renewing", fatal: false });
+            if (step === "renew") renewLicence();
+            return;
+          }
+        }
+        if (failRenewal) {
+          if (detail?.severity !== 1) failRenewal(detail);
+          return;
+        }
+        // Nothing to go on with after an error.
+        renewal.stop();
         collector?.recordError({ code: detail?.code ?? "UNKNOWN", category: detail?.category ?? null, message: playbackErrorDetail(detail) ?? detail?.message ?? null, fatal: detail?.severity !== 1 });
         const siteRefused = licenseCodeIn(detail);
         if (siteRefused) {
@@ -812,6 +862,7 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
           license = await LicenseSession.start({ key: playerKey, streamId, configId: configIdRef.current }, (refusal) => {
             // The key was switched off or the site removed while playing: stop when the organisation enforces.
             if (cancelled || license?.current.mode !== "enforce") return;
+            renewal.stop();
             endSession();
             endAnalytics();
             void player.unload();
@@ -852,7 +903,14 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
       const parameters: Record<string, unknown> = { ...drmParameters, device_id: deviceId };
       if (drmAuthorizationKey) {
         if (typeof storefrontId === "string" && storefrontId) {
-          const target = { storefrontId, authorization: drmAuthorizationKey, deviceId: deviceId! };
+          const target = {
+            storefrontId,
+            // Read at each request: the newest one.
+            get authorization() {
+              return authorization.current ?? drmAuthorizationKey;
+            },
+            deviceId: deviceId!,
+          };
           try {
             const opened = await openPlaybackSession({ ...target, streamId, deviceName });
             if (cancelled) {
@@ -866,8 +924,15 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
               session = current;
               parameters.playback_session_id = opened.id;
               heartbeat = setInterval(() => {
-                void heartbeatPlaybackSession(current.target, current.id).then((alive) => {
+                void (async () => {
+                  // With a token that ran out the API would answer as if the session had ended: when the app can't
+                  // give the current one (offline after a sleep, say), leave this beat out.
+                  if (!(await authorization.refresh())) return true;
+                  if (cancelled || session !== current) return true;
+                  return heartbeatPlaybackSession(current.target, current.id).catch(() => true);
+                })().then((alive) => {
                   if (alive || cancelled || session !== current) return;
+                  renewal.stop();
                   session = null;
                   endSession();
                   void player.unload();
@@ -891,7 +956,9 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
               playedMs: () => meter.metrics().played_ms,
               target: {
                 storefrontId,
-                authorization: drmAuthorizationKey,
+                get authorization() {
+                  return authorization.current ?? drmAuthorizationKey;
+                },
                 offerId,
                 catalogueId: typeof drmParameters?.catalogue_id === "string" ? drmParameters.catalogue_id : null,
               },
@@ -902,9 +969,9 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
         }
         if (isProtected) {
           const licenceParameters = () => (license ? { ...parameters, player_token: license.token } : parameters);
-          configureDrm(player, shaka, streamId, drmAuthorizationKey, licenceParameters);
-          const authorization = drmAuthorizationKey;
-          accessTokenRef.current = () => buildAccessToken(authorization, licenceParameters());
+          const newest = () => authorization.current ?? drmAuthorizationKey;
+          configureDrm(player, shaka, streamId, () => authorization.refresh().then(newest), licenceParameters);
+          accessTokenRef.current = () => buildAccessToken(newest(), licenceParameters());
         }
       }
 
@@ -919,8 +986,90 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
         // Safari's HLS froze when sent to the resume point after the FairPlay keys arrived; it opens there itself
         // when the address names the start time.
         const nativeFairPlay = format === "hls";
-        const manifestUrl = streamManifestUrl(streamId, format) + (nativeFairPlay ? startTimeFragment(startTime) : "");
-        await player.load(manifestUrl, nativeFairPlay ? undefined : startTime);
+        const loadAt = (time: number | null) =>
+          player.load(streamManifestUrl(streamId, format) + (nativeFairPlay ? startTimeFragment(time) : ""), nativeFairPlay ? undefined : time);
+        // A missing or broken thumbnails track only leaves the seek bar without previews.
+        const addThumbnails = () => {
+          if (!prefs.thumbnailsUrl || !player.addThumbnailsTrack) return;
+          player
+            .addThumbnailsTrack(prefs.thumbnailsUrl, "text/vtt")
+            .then((track) => {
+              if (cancelled) return;
+              thumbnailsTrackRef.current = track.id;
+              setHasThumbnails(true);
+            })
+            .catch(() => {});
+        };
+        // The licence ran out: load the stream again on this player, which asks for a new one, and go on as before.
+        // The session, analytics, watched seconds and ad breaks of this impression stay; nothing tells the app.
+        const renew = async () => {
+          const goOn = { position: pendingSeekRef.current ?? video.currentTime, resume: !video.paused };
+          renewalRef.current = goOn;
+          renewal.begin();
+          setRenewing(true);
+          const rate = video.playbackRate;
+          const audio = audioOptionsFrom(player.getAudioTracks?.() ?? []).active;
+          const text = player.getTextTracks().find((t) => t.active && !t.forced) ?? null;
+          collector?.beginAd();
+          thumbnailsTrackRef.current = null;
+          // Loading drops a VMAP's own schedule: no notice for mid-rolls that won't come.
+          cuePoints.set([]);
+          const end = () => {
+            failRenewal = null;
+            renewalRef.current = null;
+            pendingSeekRef.current = null;
+            seeking = false;
+            // The recap or an ad still holds the clock itself.
+            if (!heldRef.current && !adPlayingRef.current) collector?.endAd();
+            if (!cancelled) setRenewing(false);
+          };
+          try {
+            const failed = new Promise<never>((_, reject) => { failRenewal = reject; });
+            const loadAgain = async () => {
+              await loadAt(goOn.position);
+              renewal.loaded();
+              await arrived(video);
+            };
+            await Promise.race([loadAgain(), failed]);
+          } catch (err) {
+            end();
+            // Stopped meanwhile (a limit, the player key), which already told the viewer.
+            if (cancelled || !renewal.renewing) return;
+            renewal.stop();
+            const e = err as ShakaError | null;
+            collector?.recordError({ code: e?.code ?? "LOAD_FAILED", category: e?.category ?? null, message: playbackErrorDetail(err) ?? e?.message ?? null });
+            const siteRefused = licenseCodeIn(err);
+            const limit = limitCodeIn(err);
+            if (siteRefused || limit) endSession();
+            if (siteRefused) failLicense({ code: siteRefused, message: licenseMessage(siteRefused) });
+            else if (limit) failLimit({ code: limit, message: limitMessage(limit), details: {} });
+            else fail(licenceRefused(err) ? ACCESS_ENDED_MESSAGE : playbackErrorReport(err));
+            return;
+          }
+          if (cancelled || !renewal.renewing) {
+            end();
+            return;
+          }
+          video.playbackRate = rate;
+          const audioTrack = audio && player.getAudioTracks ? shakaAudioTrackFor(player.getAudioTracks(), audio) : null;
+          if (audioTrack && !audioTrack.active) player.selectAudioTrack?.(audioTrack);
+          const texts = player.getTextTracks();
+          const sameText = text && texts.find((t) => !t.forced && t.language === text.language && t.label === text.label && t.kind === text.kind);
+          player.selectTextTrack(sameText || forcedTextTrackFor(texts, audio?.language));
+          setTimeout(bindCueTrack, 0);
+          refreshTracks();
+          addThumbnails();
+          end();
+          renewal.done();
+          // The viewer moved on while it loaded.
+          if (Math.abs(video.currentTime - goOn.position) > 1) video.currentTime = goOn.position;
+          lastTime = video.currentTime;
+          if (!heldRef.current) setCurrentTime(video.currentTime);
+          if (goOn.resume) await video.play().catch(() => { if (!cancelled && !heldRef.current) setPlaying(false); });
+          else video.pause();
+        };
+        renewLicence = () => void renew();
+        await loadAt(startTime);
         if (cancelled) return;
         loadDone = true;
         // The manifest's regions arrive right after the load: let them in before the first frame shows.
@@ -942,17 +1091,7 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
         setErrorMsg(null);
         collector?.markReady();
         refreshTracks();
-        // A missing or broken thumbnails track only leaves the seek bar without previews.
-        if (prefs.thumbnailsUrl && player.addThumbnailsTrack) {
-          player
-            .addThumbnailsTrack(prefs.thumbnailsUrl, "text/vtt")
-            .then((track) => {
-              if (cancelled) return;
-              thumbnailsTrackRef.current = track.id;
-              setHasThumbnails(true);
-            })
-            .catch(() => {});
-        }
+        addThumbnails();
         onReadyRef.current?.();
         // Before the first play: Shaka starts the ad manager on the content's play event, so a pre-roll comes first.
         await requestAds(player);
@@ -989,6 +1128,9 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
       accessTokenRef.current = null;
       setLoadedStreamId(null);
       window.removeEventListener("pagehide", endSession);
+      document.removeEventListener("visibilitychange", onVisible);
+      if (authorizationTimer) clearInterval(authorizationTimer);
+      renewalRef.current = null;
       endSession();
       endAds();
       endAnalytics();
@@ -1008,7 +1150,7 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
       playerRef.current = null;
       if (p) destroyingRef.current = p.destroy();
     };
-  }, [streamId, deferLoad, isProtected, drmAuthorizationKey, drmParameters, deviceName, autoPlay, playerKey, analytics, cmcd, offerId, adTagUrl, highlightOnlyOption, fail, failLimit, failLicense, refreshTracks, bindCueTrack, unbindCueTrack]);
+  }, [streamId, deferLoad, isProtected, drmAuthorizationKey, authorization, drmParameters, deviceName, autoPlay, playerKey, analytics, cmcd, offerId, adTagUrl, highlightOnlyOption, fail, failLimit, failLicense, refreshTracks, bindCueTrack, unbindCueTrack]);
 
   useEffect(() => {
     if (videoRef.current) videoRef.current.loop = loop ?? false;
@@ -1016,9 +1158,21 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
 
   // While an ad plays, the content stays where the ad manager put it.
   const play = useCallback(() => {
+    if (renewalRef.current) {
+      renewalRef.current.resume = true;
+      setPlaying(true);
+      return;
+    }
     if (!adPlayingRef.current) void videoRef.current?.play().catch(() => {});
   }, []);
-  const pause = useCallback(() => videoRef.current?.pause(), []);
+  const pause = useCallback(() => {
+    if (renewalRef.current) {
+      renewalRef.current.resume = false;
+      setPlaying(false);
+      return;
+    }
+    videoRef.current?.pause();
+  }, []);
   const capHeight = useCallback((maxHeight: number | null) => {
     playerRef.current?.configure({ abr: { restrictions: { maxHeight: maxHeight ?? Number.POSITIVE_INFINITY } } });
   }, []);
@@ -1037,7 +1191,7 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
   const skipSignal = useCallback(() => {
     const video = videoRef.current;
     const signal = activeSignalRef.current;
-    if (!video || !signal || adPlayingRef.current) return;
+    if (!video || !signal || adPlayingRef.current || renewalRef.current) return;
     pendingSeekRef.current = null;
     // A span that runs to the end of the film ends it.
     video.currentTime = Number.isFinite(video.duration) ? Math.min(signal.end, video.duration) : signal.end;
@@ -1046,12 +1200,20 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
     const video = videoRef.current;
     if (!video || adPlayingRef.current) return;
     const target = Math.max(0, s);
+    if (renewalRef.current) {
+      renewalRef.current.position = target;
+      return;
+    }
     pendingSeekRef.current = target;
     video.currentTime = target;
   }, []);
   const seekBy = useCallback((delta: number) => {
     const video = videoRef.current;
     if (!video || adPlayingRef.current) return null;
+    if (renewalRef.current) {
+      renewalRef.current.position = seekTarget(renewalRef.current.position, delta, video.duration);
+      return renewalRef.current.position;
+    }
     const from = video.seeking && pendingSeekRef.current !== null ? pendingSeekRef.current : video.currentTime;
     const target = seekTarget(from, delta, video.duration);
     pendingSeekRef.current = target;
@@ -1127,6 +1289,7 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
   }, [captionsVisible, activeTextTrack, selectTextTrack, disableCaptions]);
 
   return {
+    renewing,
     hold,
     capHeight,
     segmentsAt,
@@ -1175,6 +1338,23 @@ export function useShaka(options: UseShakaOptions): UseShakaReturn {
     getThumbnail,
     hasThumbnails,
   };
+}
+
+/** After a load: resolves once the video is at its start position with a frame to show, or after 8 s regardless. */
+function arrived(video: HTMLVideoElement): Promise<void> {
+  const there = () => video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && !video.seeking;
+  if (there()) return Promise.resolve();
+  return new Promise((resolve) => {
+    const events = ["loadeddata", "canplay", "seeked"];
+    const finish = () => {
+      clearTimeout(timer);
+      for (const event of events) video.removeEventListener(event, check);
+      resolve();
+    };
+    const check = () => { if (there()) finish(); };
+    const timer = setTimeout(finish, 8000);
+    for (const event of events) video.addEventListener(event, check);
+  });
 }
 
 /** The video plays on another device (AirPlay, Remote Playback or a Cast session): no ads are requested then. */

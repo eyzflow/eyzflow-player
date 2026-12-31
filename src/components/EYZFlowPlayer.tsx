@@ -10,6 +10,7 @@ import { adCountdownLabel } from "../lib/ad-countdown";
 import { unmuteLabel } from "../lib/autoplay";
 import { skipButtonFor, skipSignalLabel, type StreamSignal } from "../lib/stream-signals";
 import { highlightToStream, highlightView, type PlaybackMode } from "../lib/highlight";
+import { ViewerAuthorization, type GetAuthorization } from "../lib/viewer-authorization";
 import { overlayMoment, type SignalOverlayContext } from "../lib/signal-overlay";
 import { cornerVideoSize, endScreenLabels, endScreenPhase, endScreenSettings, type EndScreenItem, type EndScreenOptions } from "../lib/end-screen";
 import { EndScreen } from "./EndScreen";
@@ -91,6 +92,13 @@ export type EYZFlowPlayerProps = {
   config?: Partial<PlayerConfig>;
   /** DRM authorization key for the logged-in user. Required when stream is DRM-protected. */
   drmAuthorizationKey?: string;
+  /**
+   * The viewer's current authorization, in the same form as `drmAuthorizationKey`. The player asks before each licence
+   * request and session heartbeat, and every minute, so a film left open for hours goes on when the first token has run
+   * out. Return a valid token at once when you have one, and renew it when it is about to run out. A new value here
+   * doesn't restart the film; a new `drmAuthorizationKey` does. Needs `drmAuthorizationKey` for the start.
+   */
+  getAuthorization?: GetAuthorization;
   /**
    * The storefront the viewer watches on (else `drm.parameters.storefront_id` from the config). With it the player
    * opens a playback session, so the plan's stream and device limits apply, and heartbeats it while playing.
@@ -268,6 +276,7 @@ export function EYZFlowPlayer({
   configId,
   config: configProp,
   drmAuthorizationKey,
+  getAuthorization,
   storefrontId,
   deviceName,
   offerId: offerIdProp,
@@ -384,6 +393,10 @@ export function EYZFlowPlayer({
   const recordingCatalogueId = playingStreamId === streamId ? catalogueId : undefined;
   const watchStorefrontId = typeof mergedDrmParameters?.storefront_id === "string" ? mergedDrmParameters.storefront_id : undefined;
 
+  const [authorization] = useState(() => new ViewerAuthorization());
+  // Before the effects that make requests, so they see the app's newest values.
+  useEffect(() => authorization.update(drmAuthorizationKey, getAuthorization));
+
   // The series' episodes: the app's list, else found from the app's episode on the storefront (EYF-557).
   const episodesLanguage = preferredSubtitleLanguage ?? preferredAudioLanguage ?? null;
   const [foundSeries, setFoundSeries] = useState<{ key: string; seriesTitle: string; episodes: EpisodeItem[] } | null>(null);
@@ -448,7 +461,13 @@ export function EYZFlowPlayer({
       watchProgressStore !== undefined
         ? watchProgressStore
         : drmAuthorizationKey && watchStorefrontId
-          ? eyzflowWatchHistoryStore({ storefrontId: watchStorefrontId, authorization: drmAuthorizationKey })
+          ? eyzflowWatchHistoryStore({
+              storefrontId: watchStorefrontId,
+              // Read at each save: the newest one.
+              get authorization() {
+                return authorization.current ?? drmAuthorizationKey;
+              },
+            })
           : null;
     startTimeRef.current = startTime;
     completedRatioRef.current = completedRatio(config.watchProgress?.completedPercent);
@@ -501,6 +520,7 @@ export function EYZFlowPlayer({
   }, []);
 
   const shaka = useShaka({
+    authorization,
     streamId: playingStreamId,
     // The <video> only renders once the remote config is in.
     deferLoad: configLoading,
@@ -589,7 +609,9 @@ export function EYZFlowPlayer({
   const casting = cast.casting;
   const media = casting ? cast : shaka;
 
-  const { activeSignal, skipSignal, adPlaying, state, ended, hasClosingCredits, hasThumbnails, getThumbnail } = shaka;
+  const { activeSignal, skipSignal, adPlaying, state, renewing, ended, hasClosingCredits, hasThumbnails, getThumbnail } = shaka;
+  // Loading again for a new licence shows the spinner; for everything else the stream stays ready.
+  const overlayState = renewing ? "loading" : state;
   const { seek, play, pause, playing, currentTime, duration } = media;
   // Only the highlight plays now: no skip buttons, recap or end screen, and the seek bar covers only the highlight.
   const playingHighlight = highlightRequested && !casting ? shaka.highlight : null;
@@ -744,7 +766,7 @@ export function EYZFlowPlayer({
   const { begin: beginRecapVideo, end: endRecapVideo } = recapVideo;
   // A season recap's moments are earlier episodes': they play on a second player from those episodes' streams (EYF-542).
   const episodeVideo = useEpisodeRecapVideo({
-    drm: resolved.isProtected && drmAuthorizationKey ? { authorizationKey: drmAuthorizationKey, parameters: drmParameters } : null,
+    drm: resolved.isProtected && drmAuthorizationKey ? { authorizationKey: () => authorization.refresh().then(() => authorization.current ?? drmAuthorizationKey), parameters: drmParameters } : null,
     defaultSound: recapSoundProp ?? config.features.recapSound === true,
     startBitrate: startBitrate ?? config.startBitrate,
   });
@@ -1165,7 +1187,7 @@ export function EYZFlowPlayer({
           )}
         </>
       )}
-      <PlayerOverlay state={shaka.state} errorMsg={shaka.errorMsg} />
+      <PlayerOverlay state={overlayState} errorMsg={shaka.errorMsg} />
       {offer?.button && (
         <button
           type="button"

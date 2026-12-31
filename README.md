@@ -7,7 +7,7 @@ React video player for EYZFlow streams, built on [Shaka Player](https://github.c
 The package ships its TypeScript sources, so it installs straight from GitHub:
 
 ```bash
-npm install github:eyzflow/eyzflow-player#v0.21.0
+npm install github:eyzflow/eyzflow-player#v0.22.0
 ```
 
 React 18 or later is a peer dependency. Releases are tagged; see the [CHANGELOG](CHANGELOG.md).
@@ -37,6 +37,7 @@ export function Watch() {
 | `playerKey` | `string` | The organisation's player key (`pk_…`, dashboard: Player → Keys). The player checks it for this site before playing; it also turns on playback quality analytics when the key has them on. |
 | `analytics` | `boolean \| { cmcd?: boolean }` | Playback quality analytics with a player key. `false` turns them off. Default on. |
 | `drmAuthorizationKey` | `string` | The viewer's authorization (`Bearer …`): DRM licences on protected streams, and the playback session with `storefrontId`. |
+| `getAuthorization` | `() => string \| null \| Promise<string \| null>` | The viewer's current authorization, in the same form. Asked before each licence request and session heartbeat, and every minute, so a film left open for hours goes on after the first token ran out. A new value doesn't restart the film; a new `drmAuthorizationKey` does. See [Long pauses](#long-pauses). |
 | `storefrontId` | `string` | The storefront the viewer watches on. With it the player opens a playback session: the plan's stream and device limits apply, and the plan decides whether ads play. |
 | `deviceName` | `string` | Shown in the viewer's device list, e.g. "Living room". |
 | `offerId` | `string` | The offer (film or episode) `streamId` plays. With `drmAuthorizationKey` and `storefrontId`, the player reports the seconds watched for licensor royalties. See [Royalties](#royalties). |
@@ -164,6 +165,25 @@ banner or on hover:
 - Safari plays protected streams through its own HLS playback, which doesn't report signals: there the full stream
   plays, as for a stream without a highlight.
 - Changing `playback` on a mounted player reloads the stream from `startTime`.
+
+## Long pauses
+
+A DRM licence lasts a few hours (3 by default), also while the film is paused. When it runs out, the player loads the
+stream again where it was and asks for a new licence: at once while the film plays, or when the viewer plays or seeks a
+paused one. Audio, subtitles, speed and volume stay, no pre-roll plays again, and the app gets no event. Pass
+`getAuthorization`, so the new licence is asked with a token that is still valid:
+
+```tsx
+<EYZFlowPlayer
+  drmAuthorizationKey={`Bearer ${accessToken}`}
+  getAuthorization={async () => `Bearer ${await currentAccessToken()}`}
+/>
+```
+
+When the viewer's access has ended (a rental that ran out), `onError` gets "Your access to this video has ended."; any
+other failed renewal gives the usual error, worth a retry. After a renewal, a VMAP tag's own mid-rolls no longer play;
+ad breaks marked on the stream do. Safari's FairPlay doesn't report that a licence ran out, so this doesn't cover it
+yet.
 
 ## Royalties
 

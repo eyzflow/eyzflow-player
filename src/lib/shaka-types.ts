@@ -37,7 +37,7 @@ export type ShakaAudioTrack = {
 
 export type ShakaNetworkingEngine = {
   registerRequestFilter: (
-    fn: (type: number, request: { headers: Record<string, string> }) => void,
+    fn: (type: number, request: { headers: Record<string, string> }) => void | Promise<void>,
   ) => void;
 };
 
